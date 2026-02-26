@@ -81,49 +81,74 @@ stateDiagram-v2
 
 ## 4. 데이터 전송 페이로드 규격 (Telemetry & Command)
 
+본 시스템은 네트워크 대역폭 절감과 시스템 안정성을 동시에 확보하기 위해 **하이브리드 페이로드 구조**를 채택합니다.
+1. 초고빈도로 발생하는 **수집 데이터(Telemetry)**는 트래픽 최소화를 위해 **약어(Short Key)**를 사용합니다.
+2. 시스템 안전과 직결되는 **제어 명령(Command)**은 가독성 및 휴먼 에러 방지를 위해 **풀 단어(Full Word)**를 사용합니다.
+
 ### 4.1. LCU 전력 데이터 (CMG ➔ Server)
 - **Topic**: `exsaver/.../{cmg_id}/lcu/{lcu_id}/data`
 - **QoS**: `0` (대량 데이터이므로 0 사용)
 - **주기**: 1분 단위 전송 권장.
-- **구조**: LCU 본체 공통 데이터(온도 등)와 하위 채널(Outlet) 배열을 포함하는 JSON 객체.
+- **구조**: LCU 본체 공통 데이터(온도)와 하위 채널(Outlet) 배열을 포함하는 최적화된 JSON 객체.
 
-**Payload (PCB 온도 및 순시/누적 절감량 포함)**
+**Payload (약어 적용 완료)**
 ```json
 {
   "ts": "2026-02-26T12:01:00.000Z",
-  "pcb_temp_c": 42.5,
-  "channels": [
+  "pt": 42.5,
+  "ch": [
     {
-      "outlet_no": 1,
-      "st": "ON",
-      "power_w": 150.5,
-      "voltage_v": 220.1,
-      "current_a": 0.68,
-      "frequency_hz": 59.9,
-      "power_factor": 0.95,
-      "saved_w": 0.0,
-      "cumulative_power_wh": 10500.5,
-      "cumulative_saved_wh": 120.0
+      "n": 1,
+      "s": 1,
+      "w": 150.5,
+      "v": 220.1,
+      "a": 0.68,
+      "hz": 59.9,
+      "pf": 0.95,
+      "sw": 0.0,
+      "cw": 10500.5,
+      "cs": 120.0
     },
     {
-      "outlet_no": 2,
-      "st": "OFF",
-      "power_w": 0.0,
-      "voltage_v": 220.1,
-      "current_a": 0.0,
-      "frequency_hz": 59.9,
-      "power_factor": 0.0,
-      "saved_w": 15.5,
-      "cumulative_power_wh": 5000.0,
-      "cumulative_saved_wh": 450.5
+      "n": 2,
+      "s": 0,
+      "w": 0.0,
+      "v": 220.1,
+      "a": 0.0,
+      "hz": 59.9,
+      "pf": 0.0,
+      "sw": 15.5,
+      "cw": 5000.0,
+      "cs": 450.5
     }
   ]
 }
 ```
 
+**[필수] 수집 데이터 약어 사전 (Short Key Dictionary)**
+CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데이터를 생성해 주시기 바랍니다.
+
+| 약어 (Key) | 원본 명칭 (Full Word) | 데이터 타입 | 설명 및 단위 |
+| :--- | :--- | :--- | :--- |
+| `ts` | timestamp | String | 측정 시간 (ISO 8601 포맷, UTC 기준 권장) |
+| `pt` | pcb_temp_c | Float | LCU 기판 내부 온도 (화재 예방 및 수명 모니터링용, ℃) |
+| `ch` | channels | Array | 하위 채널(아울렛)별 전력 데이터 배열 |
+| `n` | outlet_no | Integer | LCU 내 채널/아울렛 번호 (1 ~ 6) |
+| `s` | status | Integer | 릴레이 현재 상태 (`1` = ON, `0` = OFF) |
+| `w` | power_w | Float | 유효 전력 (W) |
+| `v` | voltage_v | Float | 전압 (V) |
+| `a` | current_a | Float | 전류 (A) |
+| `hz` | frequency_hz | Float | 주파수 (Hz) |
+| `pf` | power_factor | Float | 역률 (0.0 ~ 1.0) |
+| `sw` | saved_w | Float | 현재 차단(OFF) 상태로 인해 실시간 절감 중인 순시 대기전력 (W) |
+| `cw` | cumulative_power_wh | Float | 기기 최초 설치 후 지금까지의 누적 사용 전력량 (Wh) |
+| `cs` | cumulative_saved_wh | Float | 기기 최초 설치 후 지금까지 아낀 누적 절감 전력량 (Wh) |
+
+
 ### 4.2. 제어 명령 수신 (Server ➔ CMG)
 - **Topic**: `exsaver/.../{cmg_id}/cmd`
-- **QoS**: `1` (유실 방지)
+- **QoS**: `1` (명령 유실 방지)
+- **정책**: 제어 명령은 시스템 물리적 상태를 변경하므로, 약어를 사용하지 않고 명확한 **풀 단어(Full Word)**를 사용합니다.
 
 **Payload (1번 LCU의 2번 채널 릴레이 차단 명령)**
 ```json
