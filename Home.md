@@ -85,33 +85,40 @@ stateDiagram-v2
 - **Topic**: `exsaver/.../{cmg_id}/lcu/{lcu_id}/data`
 - **QoS**: `0` (대량 데이터이므로 0 사용)
 - **주기**: 1분 단위 전송 권장.
+- **구조**: LCU 본체 공통 데이터(온도 등)와 하위 채널(Outlet) 배열을 포함하는 JSON 객체.
 
-**Payload (배열 형태로 채널별 데이터 전송)**
+**Payload (PCB 온도 및 순시/누적 절감량 포함)**
 ```json
-[
-  {
-    "ts": "2026-02-26T12:01:00.000Z",
-    "outlet_no": 1,
-    "power_w": 150.5,
-    "voltage_v": 220.1,
-    "current_a": 0.68,
-    "frequency_hz": 59.9,
-    "power_factor": 0.95,
-    "cumulative_power_wh": 10500.5,
-    "st": "ON"
-  },
-  {
-    "ts": "2026-02-26T12:01:00.000Z",
-    "outlet_no": 2,
-    "power_w": 0,
-    "voltage_v": 220.1,
-    "current_a": 0.0,
-    "frequency_hz": 59.9,
-    "power_factor": 0.0,
-    "cumulative_power_wh": 5000.0,
-    "st": "OFF"
-  }
-]
+{
+  "ts": "2026-02-26T12:01:00.000Z",
+  "pcb_temp_c": 42.5,
+  "channels": [
+    {
+      "outlet_no": 1,
+      "st": "ON",
+      "power_w": 150.5,
+      "voltage_v": 220.1,
+      "current_a": 0.68,
+      "frequency_hz": 59.9,
+      "power_factor": 0.95,
+      "saved_w": 0.0,
+      "cumulative_power_wh": 10500.5,
+      "cumulative_saved_wh": 120.0
+    },
+    {
+      "outlet_no": 2,
+      "st": "OFF",
+      "power_w": 0.0,
+      "voltage_v": 220.1,
+      "current_a": 0.0,
+      "frequency_hz": 59.9,
+      "power_factor": 0.0,
+      "saved_w": 15.5,
+      "cumulative_power_wh": 5000.0,
+      "cumulative_saved_wh": 450.5
+    }
+  ]
+}
 ```
 
 ### 4.2. 제어 명령 수신 (Server ➔ CMG)
