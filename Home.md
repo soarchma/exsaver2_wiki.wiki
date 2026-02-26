@@ -1,23 +1,21 @@
-Welcome to the exsaver2_wiki wiki!
 # EXSAVER 2.0 Edge Gateway (CMG) 연동 규격서
 
 **문서 버전**: v1.0.0 (Draft)
-**작성일**: 2026-02-24
+**작성일**: 2026-02-26
 **대상**: EXSAVER 2.0 플랫폼 서버 ↔ CMG(현장 엣지 게이트웨이) 연동 개발자
 
 ---
 
 ## 1. 시스템 아키텍처 및 역할 정의
 
-본 시스템은 중앙 클라우드 서버와 현장의 CMG 간 MQTT 프로토콜을 사용하여 비동기 통신을 수행합니다. CMG는 하위 QCA7000(HPGP) 칩셋을 제어하여 LCU/RTU와 전력선 통신(PLC)을 수행하는 투명한 미들웨어 역할을 담당합니다.
+본 시스템은 중앙 클라우드 서버와 현장의 CMG 간 MQTT 프로토콜을 사용하여 비동기 통신을 수행합니다. CMG는 하위 LCU/RTU와 전력선 통신(PLC)을 수행하며, 서버와 현장 장비 간의 제어 및 데이터를 중계하는 투명한 미들웨어 역할을 담당합니다.
 
 ```mermaid
 graph LR
     A[EXSAVER Server] <-->|MQTT / TCP| B(Mosquitto Broker)
     B <-->|MQTT / TCP| C{CMG Gateway}
-    C <-->|SPI / UART| D[QCA7000 HPGP]
-    D <-->|PLC 220V| E[LCU 4/6 Channel]
-    D <-->|PLC 220V| F[RTU Touch Panel]
+    C <-->|PLC 220V| E[LCU 4/6 Channel]
+    C <-->|PLC 220V| F[RTU Touch Panel]
     
     style A fill:#0052cc,stroke:#fff,stroke-width:2px,color:#fff
     style B fill:#e67e22,stroke:#fff,stroke-width:2px,color:#fff
@@ -66,7 +64,7 @@ stateDiagram-v2
 ```json
 {
   "status": "online",
-  "ts": "2026-02-24T12:00:00.000Z",
+  "ts": "2026-02-26T12:00:00.000Z",
   "ip_address": "192.168.1.100"
 }
 ```
@@ -75,7 +73,7 @@ stateDiagram-v2
 ```json
 {
   "status": "offline",
-  "ts": "2026-02-24T12:00:00.000Z"
+  "ts": "2026-02-26T12:00:00.000Z"
 }
 ```
 
@@ -92,7 +90,7 @@ stateDiagram-v2
 ```json
 [
   {
-    "ts": "2026-02-24T12:01:00.000Z",
+    "ts": "2026-02-26T12:01:00.000Z",
     "outlet_no": 1,
     "power_w": 150.5,
     "voltage_v": 220.1,
@@ -103,7 +101,7 @@ stateDiagram-v2
     "st": "ON"
   },
   {
-    "ts": "2026-02-24T12:01:00.000Z",
+    "ts": "2026-02-26T12:01:00.000Z",
     "outlet_no": 2,
     "power_w": 0,
     "voltage_v": 220.1,
@@ -133,22 +131,22 @@ stateDiagram-v2
 
 ---
 
-## 5. QCA7000 프로비저닝 (시운전) 시퀀스
+## 5. 프로비저닝 (시운전) 시퀀스
 
-현장 시운전 시, 서버는 미할당 기기를 특정 CMG 산하의 사설 네트워크(AVLN)로 편입시키기 위해 DAK(Device Access Key) 기반의 프로비저닝 명령을 내립니다.
+현장 시운전 시, 서버는 미할당 기기를 특정 CMG 산하의 사설 네트워크(AVLN)로 편입시키기 위해 DAK(Device Access Key) 기반의 프로비저닝 명령을 내립니다. (내부 전력선 통신 칩셋 제어는 CMG가 자체적으로 수행합니다.)
 
 ```mermaid
 sequenceDiagram
     participant S as Server
     participant B as MQTT Broker
     participant C as CMG (CCO)
-    participant Q as QCA7000 (LCU)
+    participant L as LCU/RTU
 
     S->>B: Publish: /cmd (cmd_type: PROVISION)
     B->>C: Deliver MQTT Command
-    Note over C, Q: DAK를 이용하여 NMK 주입 (PLC 통신)
-    C->>Q: Set NMK with DAK (1234567890abcdef)
-    Q-->>C: Join Network Success (Reboot)
+    Note over C, L: DAK를 이용하여 NMK 주입 (PLC 통신망 결속)
+    C->>L: Set NMK with DAK (1234567890abcdef)
+    L-->>C: Join Network Success (Reboot)
     C->>B: Publish: /event/provision (COMPLETED)
     B->>S: Deliver Provisioning Result
 ```
