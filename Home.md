@@ -207,12 +207,12 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `v` | voltage_v | Float | LCU 입력단 전압 (V) |
 | `hz` | frequency_hz | Float | LCU 입력단 교류 주파수 (Hz) |
 | `pt` | pcb_temp_c | Float | LCU 기판 내부 온도 (화재 예방 및 수명 모니터링용, ℃) |
-| `ch` | channels | Array | 하위 채널(아울렛)별 개별 전력 데이터 배열 |
+| `ch` | channels | Array | 하위 채널별 개별 전력 데이터 배열 |
 
 **[채널별 개별 데이터 (`ch` 배열 내부)]**
 | 약어 (Key) | 원본 명칭 (Full Word) | 데이터 타입 | 설명 및 단위 |
 | :--- | :--- | :--- | :--- |
-| `n` | outlet_no | Integer | LCU 내 채널/아울렛 번호 (4채널은 1-4, 6채널은 1-6) |
+| `n` | ch_no | Integer | LCU 내 물리적 채널 번호 (4채널은 1-4, 6채널은 1-6) |
 | `s` | status | Integer | 릴레이 현재 물리적 상태 (`1` = ON, `0` = OFF) |
 | `w` | power_w | Float | 해당 채널의 유효 전력 (W) |
 | `a` | current_a | Float | 해당 채널의 전류 (A) |
@@ -250,8 +250,8 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
   "cmd_type": "RELAY_CONTROL",
   "target_id": "lcu_001122334402",
   "channels": [
-    { "outlet_no": 1, "action": "OFF" },
-    { "outlet_no": 2, "action": "OFF" }
+    { "ch_no": 1, "action": "OFF" },
+    { "ch_no": 2, "action": "OFF" }
   ]
 }
 ```
@@ -326,7 +326,7 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
   "target_id": "lcu_001122334402",
   "channels": [
     {
-      "outlet_no": 1,
+      "ch_no": 1,
       "is_enabled": true,
       "threshold_w": 5.0, // 5W 이하로 떨어지면 대기전력으로 간주
       "delay_sec": 300 // 300초(5분) 지속 시 차단
@@ -349,8 +349,8 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
       "time": "18:00",
       "days": ["MON", "TUE", "WED", "THU", "FRI"], // 작동 요일
       "actions": [
-        { "lcu_id": "lcu_001122334402", "outlet_no": 1, "action": "OFF" },
-        { "lcu_id": "lcu_001122334403", "outlet_no": 1, "action": "OFF" }
+        { "lcu_id": "lcu_001122334402", "ch_no": 1, "action": "OFF" },
+        { "lcu_id": "lcu_001122334403", "ch_no": 1, "action": "OFF" }
       ]
     }
   ]
@@ -397,8 +397,8 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
       "group_no": 1,
       "group_name": "Zone A (Window)",
       "targets": [
-        { "lcu_id": "lcu_001122334402", "outlet_no": 1 },
-        { "lcu_id": "lcu_001122334403", "outlet_no": 1 }
+        { "lcu_id": "lcu_001122334402", "ch_no": 1 },
+        { "lcu_id": "lcu_001122334403", "ch_no": 1 }
       ]
     }
   ]
@@ -533,7 +533,7 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
   "cmd_id": "req-1003",
   "target_id": "lcu_001122334402",
   "status": "FAILED",
-  "message": "Invalid outlet number: 7 (LCU supports max 6 channels)",
+  "message": "Invalid channel number: 7 (LCU supports max 6 channels)",
   "error_code": "ERR_INVALID_PARAM"
 }
 ```
@@ -574,8 +574,8 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
   "trigger_type": "REBOOT", // 발생 원인 (Enum: RTU, SCHEDULE, STANDBY_CUTOFF, MANUAL, REBOOT)
   "trigger_id": "power_cycle", // 제어를 수행한 주체의 ID (스케줄 ID, RTU ID, 또는 발생 사유)
   "channels": [
-    { "outlet_no": 1, "action": "OFF" },
-    { "outlet_no": 2, "action": "OFF" }
+    { "ch_no": 1, "action": "OFF" },
+    { "ch_no": 2, "action": "OFF" }
   ],
   "ts": "2026-02-27T16:05:00.000Z"
 }
@@ -604,7 +604,7 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 가장 이상적인 현장 설치 및 망 결속 과정입니다.
 
 1. **설치 및 채득**: 시공자가 기기를 설치하며 바코드(MAC, DAK)를 서버에 업로드.
-2. **도면 매핑**: 서버 UI에서 도면과 기기 정보 결합.
+2. **도면 매핑**: 서버 UI에서 도면과 기기 기기 정보 결합.
 3. **망 결속 (PROVISION)**: 서버가 CMG에 `PROVISION` 명령 발송.
 
    ```json
