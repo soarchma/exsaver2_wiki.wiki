@@ -360,43 +360,73 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 
 #### 카테고리 4: RTU 전용 제어 (RTU Specific)
 
-| `cmd_type`       | 목적 및 설명                                           | Target |
-| :--------------- | :----------------------------------------------------- | :----- |
-| `SET_RTU_GROUP`  | RTU 터치스크린 조작 시 제어할 타겟 LCU 목록(매핑) 주입 | RTU    |
-| `GET_RTU_GROUP`  | RTU에 현재 주입되어 있는 그룹 매핑 정보 조회           | RTU    |
-| `SET_RTU_UI_CFG` | RTU 화면 테마, 밝기, 배경이미지 URL 설정               | RTU    |
-| `GET_RTU_UI_CFG` | RTU 화면 현재 설정 상태 조회                           | RTU    |
+| `cmd_type` | 목적 및 설명 | Target |
+| :--- | :--- | :--- |
+| `SET_RTU_TARGET_LCU` | RTU가 모니터링하고 제어할 관할 하위 LCU MAC 리스트 주입 | RTU |
+| `GET_RTU_TARGET_LCU` | 현재 RTU에 할당된 관할 LCU 리스트 조회 | RTU |
+| `SET_RTU_GROUPS` | 채널들을 묶어 논리적인 제어 그룹(번호) 생성 및 타겟 맵핑 | RTU |
+| `GET_RTU_GROUPS` | 현재 RTU에 설정된 그룹 번호별 타겟 리스트 조회 | RTU |
+| `SET_RTU_MAP_LAYOUT` | RTU 배경 도면 이미지 URL 및 구역(터치 영역) ↔ 그룹 매핑 설정 | RTU |
+| `GET_RTU_MAP_LAYOUT` | RTU의 현재 도면 화면 및 터치 구역 설정 상태 조회 | RTU |
 
-**[SET_RTU_GROUP 페이로드 예시]**
-
-```json
-// [요청] Server ➔ CMG
-{
-  "cmd_id": "req-4002",
-  "cmd_type": "SET_RTU_GROUP",
-  "target_id": "rtu_001122334405",
-  "button_no": 1, // RTU 화면의 1번 제어 버튼
-  "group_targets": [
-    { "lcu_id": "lcu_001122334402", "outlet_no": 1, "action": "OFF" },
-    { "lcu_id": "lcu_001122334403", "outlet_no": 1, "action": "OFF" }
-  ]
-}
-```
-
-**[SET_RTU_UI_CFG 페이로드 예시]**
-_(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, RTU가 다운로드할 수 있는 HTTP URL을 전달합니다.)_
-
+**[SET_RTU_TARGET_LCU 페이로드 예시]**
+- RTU가 주기적인 상태 폴링(Polling)을 수행할 대상 기기들을 지정합니다.
 ```json
 // [요청] Server ➔ CMG
 {
   "cmd_id": "req-4001",
-  "cmd_type": "SET_RTU_UI_CFG",
+  "cmd_type": "SET_RTU_TARGET_LCU",
   "target_id": "rtu_001122334405",
-  "config": {
-    "brightness": 80,
-    "theme": "DARK",
-    "bg_image_url": "http://exsaver.net/assets/bg/room1_layout.png"
-  }
+  "lcu_ids": [
+    "lcu_001122334402",
+    "lcu_001122334403"
+  ]
+}
+```
+
+**[SET_RTU_GROUPS 페이로드 예시]**
+- 지정된 기기들의 특정 채널들을 묶어 하나의 그룹 번호로 정의합니다.
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-4002",
+  "cmd_type": "SET_RTU_GROUPS",
+  "target_id": "rtu_001122334405",
+  "groups": [
+    {
+      "group_no": 1,
+      "group_name": "Zone A (Window)",
+      "targets": [
+        { "lcu_id": "lcu_001122334402", "outlet_no": 1 },
+        { "lcu_id": "lcu_001122334403", "outlet_no": 1 }
+      ]
+    }
+  ]
+}
+```
+
+**[SET_RTU_MAP_LAYOUT 페이로드 예시]**
+- 다운로드할 배경 도면(`bg_image_url`)과 화면상에서 터치를 감지할 구역(`touch_zones`)을 설정합니다.
+- 사용자가 해당 좌표의 영역을 터치하면 매핑된 `group_no`의 타겟들이 일괄 제어됩니다.
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-4003",
+  "cmd_type": "SET_RTU_MAP_LAYOUT",
+  "target_id": "rtu_001122334405",
+  "bg_image_url": "http://exsaver.net/assets/bg/floor2_room3_map.png",
+  "touch_zones": [
+    {
+      "zone_id": "zone-01",
+      "group_no": 1,
+      "rect": { "x": 100, "y": 250, "w": 300, "h": 200 } // 터치 인식 사각형 영역 (픽셀 또는 퍼센트 단위)
+    },
+    {
+      "zone_id": "zone-02",
+      "group_no": 2,
+      "rect": { "x": 450, "y": 250, "w": 300, "h": 200 }
+    }
+  ]
 }
 ```
 
