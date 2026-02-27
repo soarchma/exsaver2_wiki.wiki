@@ -4,7 +4,7 @@
 **작성일**: 2026-02-27
 **대상**: EXSAVER 2.0 플랫폼 서버 ↔ CMG(현장 엣지 게이트웨이) 연동 개발자
 
-<br><br>
+<br><br><br><br>
 
 ---
 
@@ -24,7 +24,7 @@ graph LR
     style C fill:#27ae60,stroke:#fff,stroke-width:2px,color:#fff
 ```
 
-<br><br>
+<br><br><br><br>
 
 ---
 
@@ -79,7 +79,7 @@ graph LR
 - **실제 예시**: `exsaver/cmg/cmg_001122334401/lcu/lcu_001122334402/bulk`
 - **용도**: 현장 인터넷이 끊겼다가 복구되었을 때, CMG 내부에 저장해 두었던 과거 데이터를 배열 형태로 일괄 전송할 때 사용.
 
-<br><br>
+<br><br><br><br>
 
 ---
 
@@ -124,7 +124,7 @@ stateDiagram-v2
 }
 ```
 
-<br><br>
+<br><br><br><br>
 
 ---
 
@@ -430,7 +430,7 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 | `STANDBY_CUTOFF` | 대기전력 초과 감지로 인한 자동 차단. (`trigger_id` 생략 또는 "auto" 기입) |
 | `MANUAL` | 하드웨어 본체 물리 버튼/스위치에 의한 강제 조작. (있는 경우) |
 
-<br><br>
+<br><br><br><br>
 
 ---
 
@@ -491,7 +491,7 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 
 2. **결과**: 새 CMG가 자신의 NMK를 기존 암호로 덮어쓰고 PLC 망에 합류하여, 하위 LCU들의 통신을 즉시 재개합니다. (현장 재시운전 0건)
 
-<br><br>
+<br><br><br><br>
 
 ---
 
