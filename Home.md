@@ -256,7 +256,8 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 }
 ```
 
-**[POLL_DATA 페이로드 예시]**
+**[POLL_DATA (즉시 데이터 수집) 페이로드 예시]**
+*(주의: 구조적 일관성을 위해, POLL_DATA의 응답(ACK)에는 전력 데이터를 직접 담지 않습니다. CMG는 수신 즉시 'COMPLETED' 응답을 보낸 후, 1분 주기를 기다리지 않고 즉시 표준 `data` 토픽으로 전력 데이터를 강제 발행(Force Publish)해야 합니다.)*
 
 ```json
 // [요청] Server ➔ CMG
@@ -271,13 +272,7 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
   "cmd_id": "req-1002",
   "target_id": "lcu_001122334402",
   "status": "COMPLETED",
-  "data": {
-    "ts": "2026-02-27T17:30:00.000Z",
-    "pt": 42.5,
-    "ch": [
-      { "n": 1, "s": 1, "w": 150.5, "v": 220.1, "a": 0.68, "hz": 59.9, "pf": 0.95, "sw": 0.0, "cw": 10500.5, "cs": 120.0 }
-    ]
-  }
+  "message": "Telemetry data will be published immediately via data topic"
 }
 ```
 
