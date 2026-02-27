@@ -148,10 +148,41 @@ stateDiagram-v2
       "sw": 0.0,
       "cw": 10500.5,
       "cs": 120.0
+    },
+    {
+      "n": 2,
+      "s": 0,
+      "w": 0.0,
+      "v": 220.1,
+      "a": 0.0,
+      "hz": 59.9,
+      "pf": 0.0,
+      "sw": 15.5,
+      "cw": 5000.0,
+      "cs": 450.5
     }
   ]
 }
 ```
+
+** 수집 데이터 약어 사전 (Short Key Dictionary)**
+CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데이터를 생성해 주시기 바랍니다.
+
+| 약어 (Key) | 원본 명칭 (Full Word) | 데이터 타입 | 설명 및 단위                                                  |
+| :--------- | :-------------------- | :---------- | :------------------------------------------------------------ |
+| `ts`       | timestamp             | String      | 측정 시간 (ISO 8601 포맷, UTC 기준)                           |
+| `pt`       | pcb_temp_c            | Float       | LCU 기판 내부 온도 (화재 예방 및 수명 모니터링용, ℃)          |
+| `ch`       | channels              | Array       | 하위 채널(아울렛)별 전력 데이터 배열                          |
+| `n`        | outlet_no             | Integer     | LCU 내 채널/아울렛 번호 (1 ~ 6)                               |
+| `s`        | status                | Integer     | 릴레이 현재 상태 (`1` = ON, `0` = OFF)                        |
+| `w`        | power_w               | Float       | 유효 전력 (W)                                                 |
+| `v`        | voltage_v             | Float       | 전압 (V)                                                      |
+| `a`        | current_a             | Float       | 전류 (A)                                                      |
+| `hz`       | frequency_hz          | Float       | 주파수 (Hz)                                                   |
+| `pf`       | power_factor          | Float       | 역률 (0.0 ~ 1.0)                                              |
+| `sw`       | saved_w               | Float       | 현재 차단(OFF) 상태로 인해 실시간 절감 중인 순시 대기전력 (W) |
+| `cw`       | cumulative_power_wh   | Float       | 기기 최초 설치 후 지금까지의 누적 사용 전력량 (Wh)            |
+| `cs`       | cumulative_saved_wh   | Float       | 기기 최초 설치 후 지금까지 아낀 누적 절감 전력량 (Wh)         |
 
 ### 4.2. 전체 제어 명령어 리스트 (Command: Server ➔ CMG)
 
