@@ -184,23 +184,25 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `cw`       | cumulative_power_wh   | Float       | 기기 최초 설치 후 지금까지의 누적 사용 전력량 (Wh)            |
 | `cs`       | cumulative_saved_wh   | Float       | 기기 최초 설치 후 지금까지 아낀 누적 절감 전력량 (Wh)         |
 
-### 4.2. 전체 제어 명령어 리스트 (Command: Server ➔ CMG)
+### 4.2. 전체 제어 명령어 리스트 (Command & Event)
 
-- **Topic**: `exsaver/cmg/{cmg_id}/cmd`
-- **정책**: 모든 제어 명령은 `cmd_type`으로 구분하며, 다중 채널 동시 제어 시 배열을 사용합니다.
+- **명령(Command) 토픽 (Server ➔ CMG)**: `exsaver/cmg/{cmg_id}/cmd`
+- **응답(Event/Ack) 토픽 (CMG ➔ Server)**: `exsaver/cmg/{cmg_id}/event/{cmd_type}_ack`
+- **응답 정책**: CMG는 명령을 수신하고 처리한 뒤, 반드시 요청받은 `cmd_id`를 포함하여 성공/실패 여부를 응답해야 합니다. 조회(GET) 명령의 경우 응답 페이로드의 `data` 객체 안에 결과값을 담아 회신합니다.
 
-| `cmd_type`        | 목적 및 설명                                                    | Target Device |
-| :---------------- | :-------------------------------------------------------------- | :------------ |
-| `RELAY_CONTROL`   | 특정 LCU의 단일/복수 릴레이 채널 전원 ON/OFF 제어 (동기화 제어) | LCU           |
-| `PROVISION`       | 미할당 기기(LCU/RTU)에 NMK를 주입하여 사설 PLC 망(AVLN) 결속    | LCU, RTU      |
-| `RESTORE_NETWORK` | 고장/교체된 새 CMG에 기존 현장 암호망(NMK) 일괄 주입 및 망 복구 | CMG           |
-| `SET_RTU_GROUP`   | 인터넷 단절 대비용 RTU 오프라인 로컬 제어 대상(매핑) 주입       | RTU           |
+명령어는 목적에 따라 5가지 카테고리로 분류됩니다.
 
-**[명령어별 페이로드 상세 규격]**
+#### 카테고리 1: 제어 및 모니터링 (Control & Monitor)
 
-**① RELAY_CONTROL (다중 채널 동시 제어)**
+| `cmd_type`      | 목적 및 설명                                                   | Target |
+| :-------------- | :------------------------------------------------------------- | :----- |
+| `RELAY_CONTROL` | 특정 LCU의 단일/복수 릴레이 채널 전원 ON/OFF 제어              | LCU    |
+| `POLL_DATA`     | 주기적 보고(1분)를 기다리지 않고, 즉시 최신 전력 데이터를 수집 | LCU    |
+
+**[RELAY_CONTROL 페이로드 예시]**
 
 ```json
+// [요청] Server ➔ CMG
 {
   "cmd_id": "req-1001",
   "cmd_type": "RELAY_CONTROL",
@@ -212,40 +214,177 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 }
 ```
 
-**② SET_RTU_GROUP (RTU 오프라인 생존형 로컬 제어 주입)**
+#### 카테고리 2: 네트워크 및 장비 프로비저닝 (Network & Provision)
+
+| `cmd_type`         | 목적 및 설명                                                           | Target   |
+| :----------------- | :--------------------------------------------------------------------- | :------- |
+| `PROVISION`        | 미할당 기기(LCU/RTU)에 NMK를 주입하여 사설 망(AVLN) 결속               | LCU, RTU |
+| `UNPROVISION`      | 기기 삭제. 망에서 이탈시키고 공장초기화(NMK 초기화) 상태로 전환        | LCU, RTU |
+| `RESTORE_NETWORK`  | 고장 교체된 새 CMG에 기존 현장 암호망(NMK) 일괄 주입                   | CMG      |
+| `GET_NETWORK_INFO` | CMG 산하에 실제로 연결된 하위 기기 MAC 리스트 및 통신 상태 백업용 조회 | CMG      |
+
+**[GET_NETWORK_INFO 페이로드 예시]**
 
 ```json
+// [요청] Server ➔ CMG
 {
-  "cmd_id": "req-1002",
-  "cmd_type": "SET_RTU_GROUP",
-  "target_id": "rtu_001122334405",
-  "button_no": 1,
-  "group_targets": [
-    { "lcu_id": "lcu_001122334402", "outlet_no": 1, "action": "OFF" }
+  "cmd_id": "req-2001",
+  "cmd_type": "GET_NETWORK_INFO",
+  "target_id": "cmg_001122334401"
+}
+```
+
+#### 카테고리 3: 환경 설정 및 정책 (Config & Policy)
+
+| `cmd_type`        | 목적 및 설명                                             | Target |
+| :---------------- | :------------------------------------------------------- | :----- |
+| `SYNC_TIME`       | 장비 내장 RTC 시간 동기화 (오프라인 스케줄 작동을 위함)  | ALL    |
+| `SET_STANDBY_CFG` | 대기전력 차단 기능 설정 (차단 기준 전력 W, 대기 시간 등) | LCU    |
+| `GET_STANDBY_CFG` | 현재 기기에 적용된 대기전력 차단 설정값 조회             | LCU    |
+| `SET_SCHEDULE`    | 인터넷 단절 대비 기기 자체 오프라인 타이머/스케줄 주입   | LCU    |
+| `GET_SCHEDULE`    | 현재 기기에 저장된 스케줄 리스트 조회                    | LCU    |
+
+**[SET_STANDBY_CFG (대기전력 설정) 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-3001",
+  "cmd_type": "SET_STANDBY_CFG",
+  "target_id": "lcu_001122334402",
+  "channels": [
+    {
+      "outlet_no": 1,
+      "is_enabled": true,
+      "threshold_w": 5.0, // 5W 이하로 떨어지면 대기전력으로 간주
+      "delay_sec": 300 // 300초(5분) 지속 시 차단
+    }
   ]
 }
 ```
 
+#### 카테고리 4: RTU 전용 제어 (RTU Specific)
+
+| `cmd_type`       | 목적 및 설명                                           | Target |
+| :--------------- | :----------------------------------------------------- | :----- |
+| `SET_RTU_GROUP`  | RTU 터치스크린 조작 시 제어할 타겟 LCU 목록(매핑) 주입 | RTU    |
+| `GET_RTU_GROUP`  | RTU에 현재 주입되어 있는 그룹 매핑 정보 조회           | RTU    |
+| `SET_RTU_UI_CFG` | RTU 화면 테마, 밝기, 배경이미지 URL 설정               | RTU    |
+| `GET_RTU_UI_CFG` | RTU 화면 현재 설정 상태 조회                           | RTU    |
+
+**[SET_RTU_UI_CFG (배경이미지 및 UI 설정) 페이로드 예시]**
+_(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, RTU가 다운로드할 수 있는 HTTP URL을 전달합니다.)_
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-4001",
+  "cmd_type": "SET_RTU_UI_CFG",
+  "target_id": "rtu_001122334405",
+  "config": {
+    "brightness": 80,
+    "theme": "DARK",
+    "bg_image_url": "http://exsaver.net/assets/bg/room1_layout.png"
+  }
+}
+```
+
+#### 카테고리 5: 시스템 유지보수 (System & Maintenance)
+
+| `cmd_type`        | 목적 및 설명                                            | Target |
+| :---------------- | :------------------------------------------------------ | :----- |
+| `GET_DEVICE_INFO` | 펌웨어 버전, 하드웨어 리비전, Uptime, IP 주소 등 조회   | ALL    |
+| `REBOOT`          | 장비 원격 강제 재부팅 (장애 복구용)                     | ALL    |
+| `OTA_UPDATE`      | 원격 펌웨어 무선 업데이트 시작 명령 (다운로드 URL 포함) | ALL    |
+
+**[GET_DEVICE_INFO 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-5001",
+  "cmd_type": "GET_DEVICE_INFO",
+  "target_id": "lcu_001122334402"
+}
+```
+
+---
+
 ### 4.3. 전체 응답 및 이벤트 리스트 (Event: CMG ➔ Server)
 
-- **Topic**: `exsaver/cmg/{cmg_id}/event/{event_type}`
-- **정책**: 서버의 제어 명령(Command)에 대한 수행 결과(ACK) 또는 비동기 이벤트를 보고합니다.
+- **Topic**: `exsaver/cmg/{cmg_id}/event/{cmd_type}_ack`
+- **응답 100% 원칙**: 서버가 `cmd_id`를 포함하여 하달한 모든 명령(Command)은 **단 하나의 예외 없이 성공/실패 여부를 회신**해야 합니다. (예: `REBOOT` 명령 수신 시, 응답(ACK) 메시지를 먼저 Publish 한 후 1~2초 뒤에 실제 재부팅 로직을 수행할 것)
 
-| `event_type`    | 발생 조건 및 목적                               |
-| :-------------- | :---------------------------------------------- |
-| `control_ack`   | `RELAY_CONTROL` 수행 성공/실패 결과 보고        |
-| `provision_ack` | `PROVISION` 망 결속 완료 여부 보고              |
-| `restore_ack`   | `RESTORE_NETWORK` 적용 완료 여부 보고           |
-| `rtu_group_ack` | `SET_RTU_GROUP` 내부 메모리 저장 완료 여부 보고 |
+**[status 상태 코드 정의 (Enum)]**
+| `status` 값 | 의미 및 조건 |
+| :--- | :--- |
+| `COMPLETED` | 명령이 정상적으로 수행 완료됨. 조회(GET) 명령의 경우 `data` 객체를 함께 포함함. |
+| `FAILED` | 하드웨어 응답 없음, 명령 형식 오류 등으로 수행 실패. (반드시 `error_code`와 `message` 필드에 실패 사유 명시) |
+| `IN_PROGRESS`| `OTA_UPDATE` 등 장시간 소요되는 작업의 진행 상태 보고 시 사용. |
 
-**[이벤트 페이로드 공통 규격]**
+**[응답 페이로드 공통 규격 - 성공 시 (제어 명령)]**
 
 ```json
 {
   "cmd_id": "req-1001",
   "target_id": "lcu_001122334402",
-  "status": "COMPLETED", // 또는 "FAILED"
-  "message": "Relay control executed successfully"
+  "status": "COMPLETED",
+  "message": "Success"
+}
+```
+
+**[응답 페이로드 공통 규격 - 성공 시 (조회/GET 명령)]**
+
+```json
+{
+  "cmd_id": "req-5001",
+  "target_id": "lcu_001122334402",
+  "status": "COMPLETED",
+  "data": {
+    "fw_version": "v1.2.4",
+    "hw_revision": "rev.B",
+    "uptime_sec": 86400,
+    "plc_mac": "00:11:22:33:44:02"
+  },
+  "message": "Success"
+}
+```
+
+**[응답 페이로드 공통 규격 - 실패 시 1 (타겟 기기 통신 단절)]**
+
+```json
+{
+  "cmd_id": "req-1002",
+  "target_id": "lcu_001122334403",
+  "status": "FAILED",
+  "message": "Target device is offline or unreachable",
+  "error_code": "ERR_DEVICE_OFFLINE"
+}
+```
+
+**[응답 페이로드 공통 규격 - 실패 시 2 (잘못된 요청 파라미터)]**
+
+```json
+{
+  "cmd_id": "req-1003",
+  "target_id": "lcu_001122334402",
+  "status": "FAILED",
+  "message": "Invalid outlet number: 7 (LCU supports max 6 channels)",
+  "error_code": "ERR_INVALID_PARAM"
+}
+```
+
+**[응답 페이로드 공통 규격 - 장기 작업 진행 중 (OTA 등)]**
+
+```json
+{
+  "cmd_id": "req-5002",
+  "target_id": "cmg_001122334401",
+  "status": "IN_PROGRESS",
+  "data": {
+    "progress_percent": 45
+  },
+  "message": "Downloading firmware..."
 }
 ```
 
@@ -272,6 +411,8 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
      "nmk_key": "Arsenal2026"
    }
    ```
+
+````
 
 4. **결과**: CMG가 DAK를 이용해 해당 LCU에 NMK를 주입하여 사설망 편입 완료.
 
@@ -317,3 +458,4 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 
 - **Topic**: `exsaver/cmg/{cmg_id}/lcu/{lcu_id}/bulk`
 - _상세 전송 건수 제한 및 압축 여부는 추후 협의를 통해 결정합니다._
+````
