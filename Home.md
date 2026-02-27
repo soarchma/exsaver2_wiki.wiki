@@ -533,8 +533,9 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 - **목적**: 서버의 명령(`cmd`) 없이 현장에서 자발적으로 릴레이 상태가 변경된 경우, 1분 주기의 데이터 수집(`data`)을 기다리지 않고 **즉시(Instant) 서버에 상태 변화를 보고**하여 웹 대시보드 UI를 실시간으로 동기화하기 위함입니다.
 - **발생 조건**:
   1. RTU(터치 패널)에서 물리적 버튼 조작으로 로컬 제어가 발생했을 때.
-  2. LCU에 저장된 내부 오프라인 스케줄(타이머)에 의해 제어가 발생했을 때.
+  2. CMG에 저장된 내부 오프라인 스케줄(타이머)에 의해 제어가 발생했을 때.
   3. 대기전력 차단 기능에 의해 LCU가 스스로 전원을 차단했을 때.
+  4. 기기 재부팅(정전 복구, 시스템 리셋 등)으로 인해 릴레이가 초기화되었을 때.
 
 **[상태 변화 이벤트 페이로드 규격]**
 
@@ -545,8 +546,8 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 {
   "event_type": "STATE_CHANGE",
   "target_id": "lcu_001122334402",
-  "trigger_type": "RTU", // 발생 원인 (Enum: RTU, SCHEDULE, STANDBY_CUTOFF, MANUAL_OVERRIDE)
-  "trigger_id": "rtu_001122334405", // 제어를 수행한 주체의 ID (스케줄인 경우 스케줄 ID)
+  "trigger_type": "REBOOT", // 발생 원인 (Enum: RTU, SCHEDULE, STANDBY_CUTOFF, MANUAL, REBOOT)
+  "trigger_id": "power_cycle", // 제어를 수행한 주체의 ID (스케줄 ID, RTU ID, 또는 발생 사유)
   "channels": [
     { "outlet_no": 1, "action": "OFF" },
     { "outlet_no": 2, "action": "OFF" }
@@ -559,9 +560,11 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 | `trigger_type` | 설명 및 `trigger_id` 매칭 |
 | :--- | :--- |
 | `RTU` | 벽면 터치 스위치에 의한 조작. (`trigger_id`에 해당 RTU ID 기입) |
-| `SCHEDULE` | 기기 내장 스케줄에 의한 동작. (`trigger_id`에 해당 스케줄 ID 기입) |
+| `SCHEDULE` | CMG 내장 스케줄에 의한 동작. (`trigger_id`에 해당 스케줄 ID 기입) |
 | `STANDBY_CUTOFF` | 대기전력 초과 감지로 인한 자동 차단. (`trigger_id` 생략 또는 "auto" 기입) |
 | `MANUAL` | 하드웨어 본체 물리 버튼/스위치에 의한 강제 조작. (있는 경우) |
+| `REBOOT` | 정전 복구, 시스템 오류 등으로 인한 장비 재부팅 및 릴레이 초기화. (`trigger_id`에 "power_cycle", "watchdog" 등 사유 기입) |
+
 
 <br><br><br><br>
 
