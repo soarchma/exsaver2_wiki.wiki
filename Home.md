@@ -278,11 +278,10 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `SYNC_TIME`       | 장비 내장 RTC 시간 동기화 (오프라인 스케줄 작동을 위함)  | ALL    |
 | `SET_STANDBY_CFG` | 대기전력 차단 기능 설정 (차단 기준 전력 W, 대기 시간 등) | LCU    |
 | `GET_STANDBY_CFG` | 현재 기기에 적용된 대기전력 차단 설정값 조회             | LCU    |
-| `SET_SCHEDULE`    | 인터넷 단절 대비 기기 자체 오프라인 타이머/스케줄 주입   | LCU    |
-| `GET_SCHEDULE`    | 현재 기기에 저장된 스케줄 리스트 조회                    | LCU    |
+| `SET_SCHEDULE`    | 인터넷 단절 대비 현장 오프라인 스케줄 주입               | CMG    |
+| `GET_SCHEDULE`    | 현재 CMG에 저장된 스케줄 리스트 조회                     | CMG    |
 
 **[SYNC_TIME 페이로드 예시]**
-
 ```json
 // [요청] Server ➔ CMG
 {
@@ -294,7 +293,6 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 ```
 
 **[SET_STANDBY_CFG 페이로드 예시]**
-
 ```json
 // [요청] Server ➔ CMG
 {
@@ -313,26 +311,27 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 ```
 
 **[SET_SCHEDULE 페이로드 예시]**
-
+*(참고: LCU의 하드웨어 한계를 고려하여, 스케줄의 저장 및 실행 주체는 메인 게이트웨이인 CMG가 담당합니다. CMG가 자체 시계를 보고 시간이 되면 하위 LCU들에게 개별 제어 명령을 하달합니다.)*
 ```json
 // [요청] Server ➔ CMG
 {
   "cmd_id": "req-3003",
   "cmd_type": "SET_SCHEDULE",
-  "target_id": "lcu_001122334402",
+  "target_id": "cmg_001122334401",
   "schedules": [
     {
       "schedule_id": "sch-001",
       "time": "18:00",
       "days": ["MON", "TUE", "WED", "THU", "FRI"], // 작동 요일
-      "channels": [
-        { "outlet_no": 1, "action": "OFF" },
-        { "outlet_no": 2, "action": "OFF" }
+      "actions": [
+        { "lcu_id": "lcu_001122334402", "outlet_no": 1, "action": "OFF" },
+        { "lcu_id": "lcu_001122334403", "outlet_no": 1, "action": "OFF" }
       ]
     }
   ]
 }
 ```
+
 
 #### 카테고리 4: RTU 전용 제어 (RTU Specific)
 
