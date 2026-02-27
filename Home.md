@@ -1,8 +1,10 @@
 # EXSAVER 2.0 Edge Gateway (CMG) 연동 규격서
 
 **문서 버전**: v1.0.0 (Draft)
-**작성일**: 2026-02-26
+**작성일**: 2026-02-27
 **대상**: EXSAVER 2.0 플랫폼 서버 ↔ CMG(현장 엣지 게이트웨이) 연동 개발자
+
+<br><br>
 
 ---
 
@@ -21,6 +23,8 @@ graph LR
     style B fill:#e67e22,stroke:#fff,stroke-width:2px,color:#fff
     style C fill:#27ae60,stroke:#fff,stroke-width:2px,color:#fff
 ```
+
+<br><br>
 
 ---
 
@@ -75,6 +79,8 @@ graph LR
 - **실제 예시**: `exsaver/cmg/cmg_001122334401/lcu/lcu_001122334402/bulk`
 - **용도**: 현장 인터넷이 끊겼다가 복구되었을 때, CMG 내부에 저장해 두었던 과거 데이터를 배열 형태로 일괄 전송할 때 사용.
 
+<br><br>
+
 ---
 
 ## 3. 기기 상태 관리 및 LWT (Last Will and Testament)
@@ -117,6 +123,8 @@ stateDiagram-v2
   "ts": "2026-02-26T12:00:00.000Z"
 }
 ```
+
+<br><br>
 
 ---
 
@@ -308,8 +316,6 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 }
 ```
 
----
-
 ### 4.3. 전체 응답 및 이벤트 리스트 (Event: CMG ➔ Server)
 
 - **Topic**: `exsaver/cmg/{cmg_id}/event/{cmd_type}_ack`
@@ -388,6 +394,44 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 }
 ```
 
+### 4.4. 기기 자발적 상태 변화 이벤트 보고 (Autonomous Event: CMG ➔ Server)
+
+- **Topic**: `exsaver/cmg/{cmg_id}/event/state_change`
+- **목적**: 서버의 명령(`cmd`) 없이 현장에서 자발적으로 릴레이 상태가 변경된 경우, 1분 주기의 데이터 수집(`data`)을 기다리지 않고 **즉시(Instant) 서버에 상태 변화를 보고**하여 웹 대시보드 UI를 실시간으로 동기화하기 위함입니다.
+- **발생 조건**:
+  1. RTU(터치 패널)에서 물리적 버튼 조작으로 로컬 제어가 발생했을 때.
+  2. LCU에 저장된 내부 오프라인 스케줄(타이머)에 의해 제어가 발생했을 때.
+  3. 대기전력 차단 기능에 의해 LCU가 스스로 전원을 차단했을 때.
+
+**[상태 변화 이벤트 페이로드 규격]**
+
+- 자발적 이벤트이므로 서버가 발급한 `cmd_id` 필드가 존재하지 않습니다.
+- 변경된 원인(`trigger_type`)과 주체(`trigger_id`)를 명시하여 서버가 감사 로그(Audit Log)를 남길 수 있도록 합니다.
+
+```json
+{
+  "event_type": "STATE_CHANGE",
+  "target_id": "lcu_001122334402",
+  "trigger_type": "RTU", // 발생 원인 (Enum: RTU, SCHEDULE, STANDBY_CUTOFF, MANUAL_OVERRIDE)
+  "trigger_id": "rtu_001122334405", // 제어를 수행한 주체의 ID (스케줄인 경우 스케줄 ID)
+  "channels": [
+    { "outlet_no": 1, "action": "OFF" },
+    { "outlet_no": 2, "action": "OFF" }
+  ],
+  "ts": "2026-02-27T16:05:00.000Z"
+}
+```
+
+**[trigger_type (발생 원인) 정의]**
+| `trigger_type` | 설명 및 `trigger_id` 매칭 |
+| :--- | :--- |
+| `RTU` | 벽면 터치 스위치에 의한 조작. (`trigger_id`에 해당 RTU ID 기입) |
+| `SCHEDULE` | 기기 내장 스케줄에 의한 동작. (`trigger_id`에 해당 스케줄 ID 기입) |
+| `STANDBY_CUTOFF` | 대기전력 초과 감지로 인한 자동 차단. (`trigger_id` 생략 또는 "auto" 기입) |
+| `MANUAL` | 하드웨어 본체 물리 버튼/스위치에 의한 강제 조작. (있는 경우) |
+
+<br><br>
+
 ---
 
 ## 5. 현장 시운전(Provisioning) 및 유지보수 시나리오
@@ -411,8 +455,6 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
      "nmk_key": "Arsenal2026"
    }
    ```
-
-````
 
 4. **결과**: CMG가 DAK를 이용해 해당 LCU에 NMK를 주입하여 사설망 편입 완료.
 
@@ -449,6 +491,10 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 
 2. **결과**: 새 CMG가 자신의 NMK를 기존 암호로 덮어쓰고 PLC 망에 합류하여, 하위 LCU들의 통신을 즉시 재개합니다. (현장 재시운전 0건)
 
+<br><br>
+
+---
+
 ## 6. 장애 대응 및 데이터 보정 (Buffering) 정책
 
 현장 인터넷 장애 발생 시, CMG는 통신 단절 구간의 데이터를 유실하지 않고 보관해야 합니다.
@@ -458,4 +504,3 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 
 - **Topic**: `exsaver/cmg/{cmg_id}/lcu/{lcu_id}/bulk`
 - _상세 전송 건수 제한 및 압축 여부는 추후 협의를 통해 결정합니다._
-````
