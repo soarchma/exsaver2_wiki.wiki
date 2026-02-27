@@ -218,8 +218,13 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `a` | current_a | Float | 해당 채널의 전류 (A) |
 | `pf` | power_factor | Float | 해당 채널 부하의 역률 (0.0 ~ 1.0) |
 | `sw` | saved_w | Float | 현재 차단(OFF) 상태로 인해 실시간 절감 중인 순시 대기전력 (W) |
-| `cw` | cumulative_power_wh | Float | 기기 최초 설치 후 지금까지의 누적 사용 전력량 (Wh) |
-| `cs` | cumulative_saved_wh | Float | 기기 최초 설치 후 지금까지 아낀 누적 절감 전력량 (Wh) |
+| `cw` | cumulative_power_wh | Double 또는 Integer | 기기 최초 설치 후 지금까지의 누적 사용 전력량 (Wh) |
+| `cs` | cumulative_saved_wh | Double 또는 Integer | 기기 최초 설치 후 지금까지 아낀 누적 절감 전력량 (Wh) |
+
+> ⚠️ **[펌웨어 개발 시 누적 데이터(cw, cs) 타입 주의사항]**
+> `cw`와 `cs` 데이터는 시간이 지남에 따라 값이 매우 커집니다. 이를 C/C++의 32-bit `float` 자료형으로 누산할 경우, 약 1,600만(16,777,216)을 넘어서는 순간부터 정밀도 손실(Precision Loss)이 발생하여 미세 전력량이 누적되지 않고 멈추는 치명적인 버그가 발생합니다.
+> **반드시 64-bit `double` 형을 사용하거나, 소수점을 버린 `uint32_t` (Integer) 자료형을 사용하여 정수형 Wh 단위로 전송**해 주시기 바랍니다.
+
 
 ### 4.2. 전체 제어 명령어 리스트 (Command & Event)
 
