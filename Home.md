@@ -226,6 +226,31 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 }
 ```
 
+**[POLL_DATA 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-1002",
+  "cmd_type": "POLL_DATA",
+  "target_id": "lcu_001122334402"
+}
+
+// [응답] CMG ➔ Server (Topic: .../event/poll_data_ack)
+{
+  "cmd_id": "req-1002",
+  "target_id": "lcu_001122334402",
+  "status": "COMPLETED",
+  "data": {
+    "ts": "2026-02-27T17:30:00.000Z",
+    "pt": 42.5,
+    "ch": [
+      { "n": 1, "s": 1, "w": 150.5, "v": 220.1, "a": 0.68, "hz": 59.9, "pf": 0.95, "sw": 0.0, "cw": 10500.5, "cs": 120.0 }
+    ]
+  }
+}
+```
+
 #### 카테고리 2: 네트워크 및 장비 프로비저닝 (Network & Provision)
 
 | `cmd_type`         | 목적 및 설명                                                           | Target   |
@@ -256,7 +281,19 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `SET_SCHEDULE`    | 인터넷 단절 대비 기기 자체 오프라인 타이머/스케줄 주입   | LCU    |
 | `GET_SCHEDULE`    | 현재 기기에 저장된 스케줄 리스트 조회                    | LCU    |
 
-**[SET_STANDBY_CFG (대기전력 설정) 페이로드 예시]**
+**[SYNC_TIME 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-3002",
+  "cmd_type": "SYNC_TIME",
+  "target_id": "cmg_001122334401",
+  "timestamp": "2026-02-27T17:30:00.000Z"
+}
+```
+
+**[SET_STANDBY_CFG 페이로드 예시]**
 
 ```json
 // [요청] Server ➔ CMG
@@ -275,6 +312,28 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 }
 ```
 
+**[SET_SCHEDULE 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-3003",
+  "cmd_type": "SET_SCHEDULE",
+  "target_id": "lcu_001122334402",
+  "schedules": [
+    {
+      "schedule_id": "sch-001",
+      "time": "18:00",
+      "days": ["MON", "TUE", "WED", "THU", "FRI"], // 작동 요일
+      "channels": [
+        { "outlet_no": 1, "action": "OFF" },
+        { "outlet_no": 2, "action": "OFF" }
+      ]
+    }
+  ]
+}
+```
+
 #### 카테고리 4: RTU 전용 제어 (RTU Specific)
 
 | `cmd_type`       | 목적 및 설명                                           | Target |
@@ -284,7 +343,23 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `SET_RTU_UI_CFG` | RTU 화면 테마, 밝기, 배경이미지 URL 설정               | RTU    |
 | `GET_RTU_UI_CFG` | RTU 화면 현재 설정 상태 조회                           | RTU    |
 
-**[SET_RTU_UI_CFG (배경이미지 및 UI 설정) 페이로드 예시]**
+**[SET_RTU_GROUP 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-4002",
+  "cmd_type": "SET_RTU_GROUP",
+  "target_id": "rtu_001122334405",
+  "button_no": 1, // RTU 화면의 1번 제어 버튼
+  "group_targets": [
+    { "lcu_id": "lcu_001122334402", "outlet_no": 1, "action": "OFF" },
+    { "lcu_id": "lcu_001122334403", "outlet_no": 1, "action": "OFF" }
+  ]
+}
+```
+
+**[SET_RTU_UI_CFG 페이로드 예시]**
 _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, RTU가 다운로드할 수 있는 HTTP URL을 전달합니다.)_
 
 ```json
@@ -303,11 +378,11 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 
 #### 카테고리 5: 시스템 유지보수 (System & Maintenance)
 
-| `cmd_type`        | 목적 및 설명                                            | Target |
-| :---------------- | :------------------------------------------------------ | :----- |
-| `GET_DEVICE_INFO` | 펌웨어 버전, 하드웨어 리비전, Uptime, IP 주소 등 조회   | ALL    |
-| `REBOOT`          | 장비 원격 강제 재부팅 (장애 복구용)                     | ALL    |
-| `OTA_UPDATE`      | 원격 펌웨어 무선 업데이트 시작 명령 (다운로드 URL 포함) | ALL    |
+| `cmd_type`        | 목적 및 설명                                          | Target |
+| :---------------- | :---------------------------------------------------- | :----- |
+| `GET_DEVICE_INFO` | 펌웨어 버전, 하드웨어 리비전, Uptime, IP 주소 등 조회 | ALL    |
+| `REBOOT`          | 장비 원격 강제 재부팅 (장애 복구용)                   | ALL    |
+| `FIRMWARE_UPDATE` | 펌웨어 업데이트 시작 명령 (다운로드 URL 포함)         | ALL    |
 
 **[GET_DEVICE_INFO 페이로드 예시]**
 
@@ -317,6 +392,31 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
   "cmd_id": "req-5001",
   "cmd_type": "GET_DEVICE_INFO",
   "target_id": "lcu_001122334402"
+}
+```
+
+**[REBOOT 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-5002",
+  "cmd_type": "REBOOT",
+  "target_id": "cmg_001122334401"
+}
+```
+
+**[FIRMWARE_UPDATE 페이로드 예시]**
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-5003",
+  "cmd_type": "FIRMWARE_UPDATE",
+  "target_id": "lcu_001122334402",
+  "download_url": "http://exsaver.net/firmware/lcu_v1.3.0.bin",
+  "target_version": "v1.3.0",
+  "checksum": "a1b2c3d4e5f6e7f8..." // 파일 무결성 검증용 해시
 }
 ```
 
@@ -330,7 +430,7 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 | :--- | :--- |
 | `COMPLETED` | 명령이 정상적으로 수행 완료됨. 조회(GET) 명령의 경우 `data` 객체를 함께 포함함. |
 | `FAILED` | 하드웨어 응답 없음, 명령 형식 오류 등으로 수행 실패. (반드시 `error_code`와 `message` 필드에 실패 사유 명시) |
-| `IN_PROGRESS`| `OTA_UPDATE` 등 장시간 소요되는 작업의 진행 상태 보고 시 사용. |
+| `IN_PROGRESS`| `FIRMWARE_UPDATE` 등 장시간 소요되는 작업의 진행 상태 보고 시 사용. |
 
 **[응답 페이로드 공통 규격 - 성공 시 (제어 명령)]**
 
@@ -384,7 +484,7 @@ _(주의: MQTT로 대용량 이미지 바이너리를 직접 쏘지 않으며, R
 }
 ```
 
-**[응답 페이로드 공통 규격 - 장기 작업 진행 중 (OTA 등)]**
+**[응답 페이로드 공통 규격 - 장기 작업 진행 중 (FIRMWARE_UPDATE 등)]**
 
 ```json
 {
