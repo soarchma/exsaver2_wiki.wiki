@@ -142,20 +142,22 @@ stateDiagram-v2
 ### 4.1. LCU 전력 데이터 (Telemetry: CMG ➔ Server)
 
 - **Topic**: `exsaver/cmg/{cmg_id}/lcu/{lcu_id}/data`
-- **구조**: PCB 온도(`pt`)와 채널별 데이터 배열(`ch`)을 포함한 약어 JSON.
+- **구조**: LCU 공통 환경 데이터(전압, 주파수, 온도)와 하위 채널별 데이터 배열(`ch`)을 분리하여 중복 트래픽을 극단적으로 최소화한 약어 JSON.
 
+**[데이터 페이로드 예시 (4채널 LCU 기준)]**
+*(주의: 6채널 LCU의 경우 `ch` 배열 안에 "n": 1 부터 "n": 6 까지 총 6개의 객체가 모두 포함되어야 합니다.)*
 ```json
 {
   "ts": "2026-02-27T09:00:00.000Z",
+  "v": 220.1,
+  "hz": 59.9,
   "pt": 42.5,
   "ch": [
     {
       "n": 1,
       "s": 1,
       "w": 150.5,
-      "v": 220.1,
       "a": 0.68,
-      "hz": 59.9,
       "pf": 0.95,
       "sw": 0.0,
       "cw": 10500.5,
@@ -165,13 +167,31 @@ stateDiagram-v2
       "n": 2,
       "s": 0,
       "w": 0.0,
-      "v": 220.1,
       "a": 0.0,
-      "hz": 59.9,
       "pf": 0.0,
       "sw": 15.5,
       "cw": 5000.0,
       "cs": 450.5
+    },
+    {
+      "n": 3,
+      "s": 1,
+      "w": 45.0,
+      "a": 0.21,
+      "pf": 0.97,
+      "sw": 0.0,
+      "cw": 2100.0,
+      "cs": 10.0
+    },
+    {
+      "n": 4,
+      "s": 0,
+      "w": 0.0,
+      "a": 0.0,
+      "pf": 0.0,
+      "sw": 3.2,
+      "cw": 800.5,
+      "cs": 55.2
     }
   ]
 }
@@ -180,21 +200,26 @@ stateDiagram-v2
 **수집 데이터 약어 사전 (Short Key Dictionary)**
 CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데이터를 생성해 주시기 바랍니다.
 
-| 약어 (Key) | 원본 명칭 (Full Word) | 데이터 타입 | 설명 및 단위                                                  |
-| :--------- | :-------------------- | :---------- | :------------------------------------------------------------ |
-| `ts`       | timestamp             | String      | 측정 시간 (ISO 8601 포맷, UTC 기준)                           |
-| `pt`       | pcb_temp_c            | Float       | LCU 기판 내부 온도 (화재 예방 및 수명 모니터링용, ℃)          |
-| `ch`       | channels              | Array       | 하위 채널(아울렛)별 전력 데이터 배열                          |
-| `n`        | outlet_no             | Integer     | LCU 내 채널/아울렛 번호 (1 ~ 6)                               |
-| `s`        | status                | Integer     | 릴레이 현재 상태 (`1` = ON, `0` = OFF)                        |
-| `w`        | power_w               | Float       | 유효 전력 (W)                                                 |
-| `v`        | voltage_v             | Float       | 전압 (V)                                                      |
-| `a`        | current_a             | Float       | 전류 (A)                                                      |
-| `hz`       | frequency_hz          | Float       | 주파수 (Hz)                                                   |
-| `pf`       | power_factor          | Float       | 역률 (0.0 ~ 1.0)                                              |
-| `sw`       | saved_w               | Float       | 현재 차단(OFF) 상태로 인해 실시간 절감 중인 순시 대기전력 (W) |
-| `cw`       | cumulative_power_wh   | Float       | 기기 최초 설치 후 지금까지의 누적 사용 전력량 (Wh)            |
-| `cs`       | cumulative_saved_wh   | Float       | 기기 최초 설치 후 지금까지 아낀 누적 절감 전력량 (Wh)         |
+**[LCU 공통 데이터]**
+| 약어 (Key) | 원본 명칭 (Full Word) | 데이터 타입 | 설명 및 단위 |
+| :--- | :--- | :--- | :--- |
+| `ts` | timestamp | String | 측정 시간 (ISO 8601 포맷, UTC 기준) |
+| `v` | voltage_v | Float | LCU 입력단 전압 (V) |
+| `hz` | frequency_hz | Float | LCU 입력단 교류 주파수 (Hz) |
+| `pt` | pcb_temp_c | Float | LCU 기판 내부 온도 (화재 예방 및 수명 모니터링용, ℃) |
+| `ch` | channels | Array | 하위 채널(아울렛)별 개별 전력 데이터 배열 |
+
+**[채널별 개별 데이터 (`ch` 배열 내부)]**
+| 약어 (Key) | 원본 명칭 (Full Word) | 데이터 타입 | 설명 및 단위 |
+| :--- | :--- | :--- | :--- |
+| `n` | outlet_no | Integer | LCU 내 채널/아울렛 번호 (4채널은 1~4, 6채널은 1~6) |
+| `s` | status | Integer | 릴레이 현재 물리적 상태 (`1` = ON, `0` = OFF) |
+| `w` | power_w | Float | 해당 채널의 유효 전력 (W) |
+| `a` | current_a | Float | 해당 채널의 전류 (A) |
+| `pf` | power_factor | Float | 해당 채널 부하의 역률 (0.0 ~ 1.0) |
+| `sw` | saved_w | Float | 현재 차단(OFF) 상태로 인해 실시간 절감 중인 순시 대기전력 (W) |
+| `cw` | cumulative_power_wh | Float | 기기 최초 설치 후 지금까지의 누적 사용 전력량 (Wh) |
+| `cs` | cumulative_saved_wh | Float | 기기 최초 설치 후 지금까지 아낀 누적 절감 전력량 (Wh) |
 
 ### 4.2. 전체 제어 명령어 리스트 (Command & Event)
 
