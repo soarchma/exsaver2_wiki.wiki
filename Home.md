@@ -145,7 +145,8 @@ stateDiagram-v2
 - **구조**: LCU 공통 환경 데이터(전압, 주파수, 온도)와 하위 채널별 데이터 배열(`ch`)을 분리하여 중복 트래픽을 극단적으로 최소화한 약어 JSON.
 
 **[데이터 페이로드 예시 (4채널 LCU 기준)]**
-*(주의: 6채널 LCU의 경우 `ch` 배열 안에 "n": 1 부터 "n": 6 까지 총 6개의 객체가 모두 포함되어야 합니다.)*
+_(주의: 6채널 LCU의 경우 `ch` 배열 안에 "n": 1 부터 "n": 6 까지 총 6개의 객체가 모두 포함되어야 합니다.)_
+
 ```json
 {
   "ts": "2026-02-27T09:00:00.000Z",
@@ -225,7 +226,6 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 > `cw`와 `cs` 데이터는 시간이 지남에 따라 값이 매우 커집니다. 이를 C/C++의 32-bit `float` 자료형으로 누산할 경우, 약 1,600만(16,777,216)을 넘어서는 순간부터 정밀도 손실(Precision Loss)이 발생하여 미세 전력량이 누적되지 않고 멈추는 치명적인 버그가 발생합니다.
 > **반드시 64-bit `double` 형을 사용하거나, 소수점을 버린 `uint32_t` (Integer) 자료형을 사용하여 정수형 Wh 단위로 전송**해 주시기 바랍니다.
 
-
 ### 4.2. 전체 제어 명령어 리스트 (Command & Event)
 
 - **명령(Command) 토픽 (Server ➔ CMG)**: `exsaver/cmg/{cmg_id}/cmd`
@@ -257,7 +257,7 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 ```
 
 **[POLL_DATA (즉시 데이터 수집) 페이로드 예시]**
-*(주의: 구조적 일관성을 위해, POLL_DATA의 응답(ACK)에는 전력 데이터를 직접 담지 않습니다. CMG는 수신 즉시 'COMPLETED' 응답을 보낸 후, 1분 주기를 기다리지 않고 즉시 표준 `data` 토픽으로 전력 데이터를 강제 발행(Force Publish)해야 합니다.)*
+_(주의: 구조적 일관성을 위해, POLL_DATA의 응답(ACK)에는 전력 데이터를 직접 담지 않습니다. CMG는 수신 즉시 'COMPLETED' 응답을 보낸 후, 1분 주기를 기다리지 않고 즉시 표준 `data` 토픽으로 전력 데이터를 강제 발행(Force Publish)해야 합니다.)_
 
 ```json
 // [요청] Server ➔ CMG
@@ -278,12 +278,13 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 
 #### 카테고리 2: 네트워크 및 장비 프로비저닝 (Network & Provision)
 
-| `cmd_type`         | 목적 및 설명                                                           | Target   |
-| :----------------- | :--------------------------------------------------------------------- | :------- |
-| `PROVISION`        | 미할당 기기(LCU/RTU)에 NMK를 주입하여 사설 망(AVLN) 결속               | LCU, RTU |
-| `UNPROVISION`      | 기기 삭제. 망에서 이탈시키고 공장초기화(NMK 초기화) 상태로 전환        | LCU, RTU |
-| `RESTORE_NETWORK`  | 고장 교체된 새 CMG에 기존 현장 암호망(NMK) 일괄 주입                   | CMG      |
-| `GET_NETWORK_INFO` | CMG 산하에 실제로 연결된 하위 기기 MAC 리스트 및 통신 상태 백업용 조회 | CMG      |
+| `cmd_type`           | 목적 및 설명                                                          | Target   |
+| :------------------- | :-------------------------------------------------------------------- | :------- |
+| `PROVISION`          | 미할당 기기(LCU/RTU)에 NMK를 주입하여 사설 망(AVLN) 결속              | LCU, RTU |
+| `UNPROVISION`        | 기기 삭제. 망에서 이탈시키고 공장초기화(NMK 초기화) 상태로 전환       | LCU, RTU |
+| `RESTORE_NETWORK`    | 고장 교체된 새 CMG에 기존 현장 암호망(NMK) 일괄 주입                  | CMG      |
+| `GET_NETWORK_INFO`   | CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트 조회 (백업용)     | CMG      |
+| `SCAN_UNPROVISIONED` | 현재 공용망(Public Network)에 대기 중인 미등록 기기 목록 스캔 및 조회 | CMG      |
 
 **[GET_NETWORK_INFO 페이로드 예시]**
 
@@ -293,6 +294,31 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
   "cmd_id": "req-2001",
   "cmd_type": "GET_NETWORK_INFO",
   "target_id": "cmg_001122334401"
+}
+```
+
+**[SCAN_UNPROVISIONED (미등록 기기 스캔) 페이로드 예시]**
+_(참고: 서버에서 시운전 맵핑 UI의 '기기 찾기' 버튼을 눌렀을 때 발송됩니다.)_
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-2002",
+  "cmd_type": "SCAN_UNPROVISIONED",
+  "target_id": "cmg_001122334401"
+}
+
+// [응답] CMG ➔ Server (Topic: .../event/scan_unprovisioned_ack)
+{
+  "cmd_id": "req-2002",
+  "target_id": "cmg_001122334401",
+  "status": "COMPLETED",
+  "data": {
+    "unprovisioned_devices": [
+      { "mac": "00:11:22:33:44:aa", "device_type": "LCU", "rssi": -45 },
+      { "mac": "00:11:22:33:44:bb", "device_type": "RTU", "rssi": -60 }
+    ]
+  }
 }
 ```
 
@@ -307,6 +333,7 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `GET_SCHEDULE`    | 현재 CMG에 저장된 스케줄 리스트 조회                     | CMG    |
 
 **[SYNC_TIME 페이로드 예시]**
+
 ```json
 // [요청] Server ➔ CMG
 {
@@ -318,6 +345,7 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 ```
 
 **[SET_STANDBY_CFG 페이로드 예시]**
+
 ```json
 // [요청] Server ➔ CMG
 {
@@ -336,7 +364,8 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 ```
 
 **[SET_SCHEDULE 페이로드 예시]**
-*(참고: LCU의 하드웨어 한계를 고려하여, 스케줄의 저장 및 실행 주체는 메인 게이트웨이인 CMG가 담당합니다. CMG가 자체 시계를 보고 시간이 되면 하위 LCU들에게 개별 제어 명령을 하달합니다.)*
+_(참고: LCU의 하드웨어 한계를 고려하여, 스케줄의 저장 및 실행 주체는 메인 게이트웨이인 CMG가 담당합니다. CMG가 자체 시계를 보고 시간이 되면 하위 LCU들에게 개별 제어 명령을 하달합니다.)_
+
 ```json
 // [요청] Server ➔ CMG
 {
@@ -357,35 +386,35 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 }
 ```
 
-
 #### 카테고리 4: RTU 전용 제어 (RTU Specific)
 
-| `cmd_type` | 목적 및 설명 | Target |
-| :--- | :--- | :--- |
-| `SET_RTU_TARGET_LCU` | RTU가 모니터링하고 제어할 관할 하위 LCU MAC 리스트 주입 | RTU |
-| `GET_RTU_TARGET_LCU` | 현재 RTU에 할당된 관할 LCU 리스트 조회 | RTU |
-| `SET_RTU_GROUPS` | 채널들을 묶어 논리적인 제어 그룹(번호) 생성 및 타겟 맵핑 | RTU |
-| `GET_RTU_GROUPS` | 현재 RTU에 설정된 그룹 번호별 타겟 리스트 조회 | RTU |
-| `SET_RTU_MAP_LAYOUT` | RTU 배경 도면 이미지 URL 및 구역(터치 영역) ↔ 그룹 매핑 설정 | RTU |
-| `GET_RTU_MAP_LAYOUT` | RTU의 현재 도면 화면 및 터치 구역 설정 상태 조회 | RTU |
+| `cmd_type`           | 목적 및 설명                                                 | Target |
+| :------------------- | :----------------------------------------------------------- | :----- |
+| `SET_RTU_TARGET_LCU` | RTU가 모니터링하고 제어할 관할 하위 LCU MAC 리스트 주입      | RTU    |
+| `GET_RTU_TARGET_LCU` | 현재 RTU에 할당된 관할 LCU 리스트 조회                       | RTU    |
+| `SET_RTU_GROUPS`     | 채널들을 묶어 논리적인 제어 그룹(번호) 생성 및 타겟 맵핑     | RTU    |
+| `GET_RTU_GROUPS`     | 현재 RTU에 설정된 그룹 번호별 타겟 리스트 조회               | RTU    |
+| `SET_RTU_MAP_LAYOUT` | RTU 배경 도면 이미지 URL 및 구역(터치 영역) ↔ 그룹 매핑 설정 | RTU    |
+| `GET_RTU_MAP_LAYOUT` | RTU의 현재 도면 화면 및 터치 구역 설정 상태 조회             | RTU    |
 
 **[SET_RTU_TARGET_LCU 페이로드 예시]**
+
 - RTU가 주기적인 상태 폴링(Polling)을 수행할 대상 기기들을 지정합니다.
+
 ```json
 // [요청] Server ➔ CMG
 {
   "cmd_id": "req-4001",
   "cmd_type": "SET_RTU_TARGET_LCU",
   "target_id": "rtu_001122334405",
-  "lcu_ids": [
-    "lcu_001122334402",
-    "lcu_001122334403"
-  ]
+  "lcu_ids": ["lcu_001122334402", "lcu_001122334403"]
 }
 ```
 
 **[SET_RTU_GROUPS 페이로드 예시]**
+
 - 지정된 기기들의 특정 채널들을 묶어 하나의 그룹 번호로 정의합니다.
+
 ```json
 // [요청] Server ➔ CMG
 {
@@ -406,8 +435,10 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 ```
 
 **[SET_RTU_MAP_LAYOUT 페이로드 예시]**
+
 - 다운로드할 배경 도면(`bg_image_url`)과 화면상에서 터치를 감지할 구역(`touch_zones`)을 설정합니다.
 - 사용자가 해당 좌표의 영역을 터치하면 매핑된 `group_no`의 타겟들이 일괄 제어됩니다.
+
 ```json
 // [요청] Server ➔ CMG
 {
@@ -589,7 +620,6 @@ CMG 개발 시 아래의 약어 매핑 테이블을 반드시 준수하여 데�
 | `STANDBY_CUTOFF` | 대기전력 초과 감지로 인한 자동 차단. (`trigger_id` 생략 또는 "auto" 기입) |
 | `MANUAL` | 하드웨어 본체 물리 버튼/스위치에 의한 강제 조작. (있는 경우) |
 | `REBOOT` | 정전 복구, 시스템 오류 등으로 인한 장비 재부팅 및 릴레이 초기화. (`trigger_id`에 "power_cycle", "watchdog" 등 사유 기입) |
-
 
 <br><br><br><br>
 
