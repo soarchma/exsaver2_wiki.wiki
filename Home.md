@@ -1,7 +1,7 @@
 # EXSAVER 2.0 Edge Gateway (CMG) 연동 규격서
 
-**문서 버전**: v1.0.0-draft.4<br>
-**작성일**: 2026-03-12<br>
+**문서 버전**: v1.0.0-draft.5<br>
+**작성일**: 2026-03-17<br>
 **대상**: EXSAVER 2.0 플랫폼 서버 ↔ CMG(현장 엣지 게이트웨이) 연동 개발자
 
 ## 문서 변경 이력 (Revision History)
@@ -12,6 +12,8 @@
 | v1.0.0-draft.2 | 2026-03-06 | - [수정] 6항. 장애 대응 및 누적 데이터 무결성 보장 정책 전면 재작성 (오프셋 보정 아키텍처 반영)<br>- [추가] 7항. 데이터 흐름 및 저장 관점의 취약점과 한계 신설                                                                                                                                                                                                                     | -      |
 | v1.0.0-draft.3 | 2026-03-06 | - [추가] 4.1.1항. 과거 데이터 일괄 전송(Bulk) 페이로드 규격 및 트래픽 제어 정책(Rate Limiting) 신설                                                                                                                                                                                                                                                                                | -      |
 | v1.0.0-draft.4 | 2026-03-12 | - **[정책 변경] 아키텍처 단순화 및 시스템 안정성 확보를 위한 'Zero-Bulk(과거 데이터 일괄 전송 폐지)' 전략 도입**<br>- [변경] 2.3항, 4.1.1항, 7.3항 등 기존 `bulk` 관련 조항은 당분간 히스토리 비교를 위해 취소선 처리하여 유지<br>- [수정] 6.1항 및 6.2항 상위 통신 장애 시 복구 시나리오 변경 (최신값 1건 전송)<br>- [추가] 6.2항 및 7.5항 장애 시나리오별 시퀀스 다이어그램 추가 | -      |
+
+| v1.0.0-draft.5 | 2026-03-17 | - [구조 개편] 4.2항 및 4.3항 통합 (명령어와 응답 페이로드 1:1 매칭 구조로 가독성 개선)<br>- [규격 보완] 비동기 환경에서의 `cmd_id` 목적(트랜잭션 식별) 및 중복 수신(Idempotency) 방어 규칙 명시<br>- [규격 보완] `RELAY_CONTROL` 제어 성공 응답(ACK)에 실제 변경된 릴레이 상태값 포함 규칙 신설 | - |
 
 <br><br>
 
@@ -279,22 +281,43 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 // }
 ```
 
-### 4.2. 전체 제어 명령어 리스트 (Command & Event)
+## 4.2. 전체 제어 명령어 및 응답 리스트 (Command & Event)
+
+개발자의 구현 편의를 위해 서버의 요청(Command)과 CMG의 응답(Event)을 세트로 구성하여 명세합니다.
 
 - **명령(Command) 토픽 (Server ➔ CMG)**: `exsaver/cmg/{cmg_id}/cmd`
 - **응답(Event/Ack) 토픽 (CMG ➔ Server)**: `exsaver/cmg/{cmg_id}/event/{cmd_type}_ack`
-- **응답 정책**: CMG는 명령을 수신 및 처리한 후, 요청된 `cmd_id`를 포함하여 처리 결과(성공/실패 여부)를 응답해야 합니다. 조회(GET) 명령의 경우 응답 페이로드의 `data` 객체에 결과값을 포함하여 회신합니다.
 
-명령어는 목적에 따라 5가지 카테고리로 분류됩니다.
+**[응답 정책 및 cmd_id 처리 규칙]**
+1. **트랜잭션 식별자 (Transaction ID)**: MQTT는 비동기 프로토콜이므로, 서버가 발행한 요청(Command)과 CMG가 회신하는 결과(Event)의 짝을 맞추기 위해 `cmd_id`를 사용합니다. 이는 특정 `cmd_type`과 세트로 묶이는 값이 아니며, 단순 순차 번호(Sequence Number)도 아닌 서버가 매번 새롭게 발행하는 고유 식별자입니다.
+2. **Echo-back 원칙**: CMG는 `cmd_id`의 내부 포맷을 해석하거나 검증할 필요가 없습니다. 수신한 `cmd_id` 값을 메모리에 임시 보관했다가, 응답(ACK) 메시지를 발행할 때 원본 그대로(Bypass) 포함하여 회신하기만 하면 됩니다.
+3. **비동기 순서 및 중복 수신 방어 (Idempotency)**: 여러 명령이 동시에 수신될 경우 처리 완료 순서대로 독립적으로 응답하면 되며, 순서를 강제할 필요가 없습니다. 단, 네트워크 불안정으로 인해 **이미 처리된 동일한 `cmd_id`가 중복 수신될 경우**, CMG는 하드웨어 중복 제어를 생략하고 기존 처리 결과(성공 ACK)만 재발송해야 합니다.
 
-#### 카테고리 1: 제어 및 모니터링 (Control & Monitor)
+**[상태 코드 (status) 정의]**
+| `status` 값 | 의미 및 조건 |
+| :--- | :--- |
+| `COMPLETED` | 명령 정상 수행. 제어 결과 또는 조회(GET) 시 `data` 객체 포함. |
+| `FAILED` | 통신 불가, 파라미터 오류 등 수행 실패. (`error_code` 및 `message` 필수) |
+| `IN_PROGRESS`| `FIRMWARE_UPDATE`, `SCAN_UNPROVISIONED` 등 완료까지 장시간이 소요되는 작업의 진행 상태.<br><br>**[장기 작업 처리 가이드]** CMG는 명령 수신 직후 즉시 동일한 `cmd_id`와 함께 `IN_PROGRESS`를 1차 응답하여 서버의 타임아웃을 방지해야 합니다. 이후 실제 작업이 최종 완료되면 다시 동일한 `cmd_id`로 `COMPLETED` (또는 `FAILED`) 응답을 2차 전송해야 합니다. |
 
-| `cmd_type`      | 목적 및 설명                                                  | Target |
-| :-------------- | :------------------------------------------------------------ | :----- |
-| `RELAY_CONTROL` | 특정 LCU의 단일/복수 릴레이 채널 전원 ON/OFF 제어             | LCU    |
-| `POLL_DATA`     | 1분 주기 보고를 대기하지 않고 즉시 최신 전력 데이터 수집 요청 | LCU    |
+**[공통 실패 응답 (FAILED) 페이로드 규격]**
+명령 수행 실패 시 아래 포맷으로 회신하며, 하단 개별 명령어 명세에서는 실패 예시를 생략합니다.
+```json
+{
+  "cmd_id": "req-xxxx",
+  "target_id": "lcu_001122334402",
+  "status": "FAILED",
+  "message": "Error description here",
+  "error_code": "ERR_SPECIFIC_CODE"
+}
+```
 
-**[RELAY_CONTROL 페이로드 예시]**
+---
+
+### 카테고리 1: 제어 및 모니터링 (Control & Monitor)
+
+#### 1) RELAY_CONTROL (릴레이 제어)
+특정 LCU의 단일/복수 릴레이 채널 전원을 제어합니다. (제어 후 실제 반영된 상태를 응답 객체에 포함해야 합니다.)
 
 ```json
 // [요청] Server ➔ CMG
@@ -309,10 +332,26 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
     { "ch_no": 4, "action": "ON" }
   ]
 }
+
+// [응답] CMG ➔ Server (Topic: .../event/relay_control_ack)
+{
+  "cmd_id": "req-1001",
+  "target_id": "lcu_001122334402",
+  "status": "COMPLETED",
+  "data": {
+    "channels": [
+      { "ch_no": 1, "status": "OFF" },
+      { "ch_no": 2, "status": "OFF" },
+      { "ch_no": 3, "status": "ON" },
+      { "ch_no": 4, "status": "ON" }
+    ]
+  },
+  "message": "Success"
+}
 ```
 
-**[POLL_DATA (즉시 데이터 수집) 페이로드 예시]**
-_(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시지 내에 계측 데이터를 포함하지 않습니다. CMG는 수신 즉시 'COMPLETED' 응답을 전송한 후, 기존 `data` 토픽을 통해 계측 데이터를 강제 발행(Force Publish)합니다.)_
+#### 2) POLL_DATA (즉시 데이터 수집)
+1분 주기 보고를 대기하지 않고 즉시 최신 전력 데이터를 수집합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -323,6 +362,7 @@ _(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시�
 }
 
 // [응답] CMG ➔ Server (Topic: .../event/poll_data_ack)
+// (주의: 계측 데이터 자체는 이 응답에 포함하지 않으며, 이 응답 직후 `data` 토픽으로 전체 계측 데이터를 강제 발행합니다.)
 {
   "cmd_id": "req-1002",
   "target_id": "lcu_001122334402",
@@ -331,17 +371,12 @@ _(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시�
 }
 ```
 
-#### 카테고리 2: 네트워크 및 장비 프로비저닝 (Network & Provision)
+---
 
-| `cmd_type`           | 목적 및 설명                                                  | Target   |
-| :------------------- | :------------------------------------------------------------ | :------- |
-| `PROVISION`          | 미할당 기기(LCU/RTU)에 NMK를 주입하여 사설 망(AVLN) 결속      | LCU, RTU |
-| `UNPROVISION`        | 기기 망 이탈 및 공장초기화(NMK 초기화) 상태 전환              | LCU, RTU |
-| `RESTORE_NETWORK`    | 교체된 신규 CMG에 기존 통신망 암호(NMK) 주입                  | CMG      |
-| `GET_NETWORK_INFO`   | CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트 조회      | CMG      |
-| `SCAN_UNPROVISIONED` | 현재 공용망(Public Network)에 대기 중인 미등록 기기 목록 스캔 | CMG      |
+### 카테고리 2: 네트워크 및 장비 프로비저닝 (Network & Provision)
 
-**[GET_NETWORK_INFO 페이로드 예시]**
+#### 1) GET_NETWORK_INFO (네트워크 정보 조회)
+CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트를 조회합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -350,9 +385,21 @@ _(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시�
   "cmd_type": "GET_NETWORK_INFO",
   "target_id": "cmg_001122334401"
 }
+
+// [응답] CMG ➔ Server
+{
+  "cmd_id": "req-2001",
+  "target_id": "cmg_001122334401",
+  "status": "COMPLETED",
+  "data": {
+    "connected_devices": ["lcu_001122334402", "rtu_001122334405"]
+  },
+  "message": "Success"
+}
 ```
 
-**[SCAN_UNPROVISIONED (미등록 기기 스캔) 페이로드 예시]**
+#### 2) SCAN_UNPROVISIONED (미등록 기기 스캔)
+현재 공용망(Public Network)에 대기 중인 미등록 기기 목록을 스캔합니다. 장기 소요 작업이므로 필요시 `IN_PROGRESS`를 우선 응답할 수 있습니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -362,7 +409,7 @@ _(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시�
   "target_id": "cmg_001122334401"
 }
 
-// [응답] CMG ➔ Server (Topic: .../event/scan_unprovisioned_ack)
+// [최종 응답] CMG ➔ Server (Topic: .../event/scan_unprovisioned_ack)
 {
   "cmd_id": "req-2002",
   "target_id": "cmg_001122334401",
@@ -376,17 +423,14 @@ _(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시�
 }
 ```
 
-#### 카테고리 3: 환경 설정 및 정책 (Config & Policy)
+*(참조: `PROVISION`, `UNPROVISION`, `RESTORE_NETWORK` 명령어 또한 동일한 요청-응답 패턴(`COMPLETED` 회신)을 따릅니다.)*
 
-| `cmd_type`        | 목적 및 설명                                       | Target |
-| :---------------- | :------------------------------------------------- | :----- |
-| `SYNC_TIME`       | 장비 내장 RTC 시간 동기화 (오프라인 스케줄 작동용) | ALL    |
-| `SET_STANDBY_CFG` | 대기전력 차단 설정 (기준 전력 W, 대기 시간 지정)   | LCU    |
-| `GET_STANDBY_CFG` | 현재 기기에 적용된 대기전력 설정값 조회            | LCU    |
-| `SET_SCHEDULE`    | 현장 오프라인 스케줄 데이터 설정                   | CMG    |
-| `GET_SCHEDULE`    | 현재 CMG에 저장된 스케줄 리스트 조회               | CMG    |
+---
 
-**[SYNC_TIME 페이로드 예시]**
+### 카테고리 3: 환경 설정 및 정책 (Config & Policy)
+
+#### 1) SYNC_TIME (시간 동기화)
+장비 내장 RTC 시간을 서버 시간으로 동기화합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -396,9 +440,18 @@ _(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시�
   "target_id": "cmg_001122334401",
   "timestamp": "2026-03-12T17:30:00.000Z"
 }
+
+// [응답] CMG ➔ Server
+{
+  "cmd_id": "req-3002",
+  "target_id": "cmg_001122334401",
+  "status": "COMPLETED",
+  "message": "Time synchronized"
+}
 ```
 
-**[SET_STANDBY_CFG 페이로드 예시]**
+#### 2) SET_STANDBY_CFG (대기전력 설정)
+LCU의 대기전력 차단 기준값을 설정합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -408,15 +461,21 @@ _(주의: 응답 구조의 일관성을 위해, POLL_DATA의 응답(ACK) 메시�
   "target_id": "lcu_001122334402",
   "channels": [
     { "ch_no": 1, "is_enabled": true, "threshold_w": 5.0, "delay_sec": 300 },
-    { "ch_no": 2, "is_enabled": true, "threshold_w": 3.5, "delay_sec": 600 },
-    { "ch_no": 3, "is_enabled": false, "threshold_w": 0.0, "delay_sec": 0 },
-    { "ch_no": 4, "is_enabled": false, "threshold_w": 0.0, "delay_sec": 0 }
+    { "ch_no": 2, "is_enabled": true, "threshold_w": 3.5, "delay_sec": 600 }
   ]
+}
+
+// [응답] CMG ➔ Server
+{
+  "cmd_id": "req-3001",
+  "target_id": "lcu_001122334402",
+  "status": "COMPLETED",
+  "message": "Standby configuration applied"
 }
 ```
 
-**[SET_SCHEDULE 페이로드 예시]**
-_(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 담당하며, CMG가 내부 시간에 따라 하위 LCU에 개별 제어 명령을 하달합니다.)_
+#### 3) SET_SCHEDULE (오프라인 스케줄 설정)
+현장 오프라인 스케줄 데이터를 CMG에 저장합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -430,26 +489,29 @@ _(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 �
       "time": "18:00",
       "days": ["MON", "TUE", "WED", "THU", "FRI"],
       "actions": [
-        { "lcu_id": "lcu_001122334402", "ch_no": 1, "action": "OFF" },
-        { "lcu_id": "lcu_001122334403", "ch_no": 1, "action": "OFF" }
+        { "lcu_id": "lcu_001122334402", "ch_no": 1, "action": "OFF" }
       ]
     }
   ]
 }
+
+// [응답] CMG ➔ Server
+{
+  "cmd_id": "req-3003",
+  "target_id": "cmg_001122334401",
+  "status": "COMPLETED",
+  "message": "Schedules successfully saved"
+}
 ```
 
-#### 카테고리 4: RTU 전용 제어 (RTU Specific)
+*(참조: `GET_STANDBY_CFG`, `GET_SCHEDULE` 등 조회 명령은 `COMPLETED` 상태와 함께 `data` 객체에 설정값을 담아 회신합니다.)*
 
-| `cmd_type`           | 목적 및 설명                                          | Target |
-| :------------------- | :---------------------------------------------------- | :----- |
-| `SET_RTU_TARGET_LCU` | RTU 관할 하위 LCU MAC 리스트 할당                     | RTU    |
-| `GET_RTU_TARGET_LCU` | 현재 RTU에 할당된 관할 LCU 리스트 조회                | RTU    |
-| `SET_RTU_GROUPS`     | 채널 단위 논리적 제어 그룹 생성 및 매핑 설정          | RTU    |
-| `GET_RTU_GROUPS`     | 현재 RTU에 설정된 그룹 번호별 타겟 리스트 조회        | RTU    |
-| `SET_RTU_MAP_LAYOUT` | RTU 배경 도면 이미지 URL 및 구역(터치 영역) 매핑 설정 | RTU    |
-| `GET_RTU_MAP_LAYOUT` | RTU 현재 도면 화면 및 구역 설정 상태 조회             | RTU    |
+---
 
-**[SET_RTU_TARGET_LCU 페이로드 예시]**
+### 카테고리 4: RTU 전용 제어 (RTU Specific)
+
+#### 1) SET_RTU_TARGET_LCU (하위 LCU 할당)
+RTU 관할 하위 LCU MAC 리스트를 할당합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -459,9 +521,18 @@ _(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 �
   "target_id": "rtu_001122334405",
   "lcu_ids": ["lcu_001122334402", "lcu_001122334403"]
 }
+
+// [응답] CMG ➔ Server
+{
+  "cmd_id": "req-4001",
+  "target_id": "rtu_001122334405",
+  "status": "COMPLETED",
+  "message": "Target LCU list applied"
+}
 ```
 
-**[SET_RTU_GROUPS 페이로드 예시]**
+#### 2) SET_RTU_GROUPS (채널 논리 그룹 매핑)
+채널 단위 논리적 제어 그룹 생성 및 매핑을 설정합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -472,17 +543,25 @@ _(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 �
   "groups": [
     {
       "group_no": 1,
-      "group_name": "Zone A (Window)",
+      "group_name": "Zone A",
       "targets": [
-        { "lcu_id": "lcu_001122334402", "ch_no": 1 },
-        { "lcu_id": "lcu_001122334403", "ch_no": 1 }
+        { "lcu_id": "lcu_001122334402", "ch_no": 1 }
       ]
     }
   ]
 }
+
+// [응답] CMG ➔ Server
+{
+  "cmd_id": "req-4002",
+  "target_id": "rtu_001122334405",
+  "status": "COMPLETED",
+  "message": "Group settings applied"
+}
 ```
 
-**[SET_RTU_MAP_LAYOUT 페이로드 예시]**
+#### 3) SET_RTU_MAP_LAYOUT (도면 및 터치 구역 설정)
+RTU 배경 도면 이미지 URL 및 구역(터치 영역) 매핑을 설정합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -490,31 +569,29 @@ _(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 �
   "cmd_id": "req-4003",
   "cmd_type": "SET_RTU_MAP_LAYOUT",
   "target_id": "rtu_001122334405",
-  "bg_image_url": "http://exsaver.net/assets/bg/floor2_room3_map.png",
+  "bg_image_url": "http://exsaver.net/assets/bg/floor2.png",
   "touch_zones": [
-    {
-      "zone_id": "zone-01",
-      "group_no": 1,
-      "rect": { "x": 100, "y": 250, "w": 300, "h": 200 }
-    },
-    {
-      "zone_id": "zone-02",
-      "group_no": 2,
-      "rect": { "x": 450, "y": 250, "w": 300, "h": 200 }
-    }
+    { "zone_id": "zone-01", "group_no": 1, "rect": { "x": 100, "y": 250, "w": 300, "h": 200 } }
   ]
+}
+
+// [응답] CMG ➔ Server
+{
+  "cmd_id": "req-4003",
+  "target_id": "rtu_001122334405",
+  "status": "COMPLETED",
+  "message": "Map layout applied"
 }
 ```
 
-#### 카테고리 5: 시스템 유지보수 (System & Maintenance)
+*(참조: 카테고리 4의 `GET` 명령어들도 `data` 객체 내에 현재 저장된 설정값을 반환하는 방식으로 응답합니다.)*
 
-| `cmd_type`        | 목적 및 설명                                       | Target |
-| :---------------- | :------------------------------------------------- | :----- |
-| `GET_DEVICE_INFO` | 펌웨어 버전, 하드웨어 리비전, Uptime, IP 주소 조회 | ALL    |
-| `REBOOT`          | 장비 원격 강제 재부팅                              | ALL    |
-| `FIRMWARE_UPDATE` | 펌웨어 업데이트 수행 명령 (URL 포함)               | ALL    |
+---
 
-**[GET_DEVICE_INFO 페이로드 예시]**
+### 카테고리 5: 시스템 유지보수 (System & Maintenance)
+
+#### 1) GET_DEVICE_INFO (장비 정보 조회)
+펌웨어 버전, 하드웨어 리비전, Uptime, IP 주소를 조회합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -523,59 +600,8 @@ _(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 �
   "cmd_type": "GET_DEVICE_INFO",
   "target_id": "lcu_001122334402"
 }
-```
 
-**[REBOOT 페이로드 예시]**
-
-```json
-// [요청] Server ➔ CMG
-{
-  "cmd_id": "req-5002",
-  "cmd_type": "REBOOT",
-  "target_id": "cmg_001122334401"
-}
-```
-
-**[FIRMWARE_UPDATE 페이로드 예시]**
-
-```json
-// [요청] Server ➔ CMG
-{
-  "cmd_id": "req-5003",
-  "cmd_type": "FIRMWARE_UPDATE",
-  "target_id": "lcu_001122334402",
-  "download_url": "http://exsaver.net/firmware/lcu_v1.3.0.bin",
-  "target_version": "v1.3.0",
-  "checksum": "a1b2c3d4e5f6e7f8..."
-}
-```
-
-### 4.3. 전체 응답 및 이벤트 리스트 (Event: CMG ➔ Server)
-
-- **Topic**: `exsaver/cmg/{cmg_id}/event/{cmd_type}_ack`
-- **응답 원칙**: 수신된 모든 명령(Command)에 대해 `cmd_id`를 포함하여 응답해야 합니다. `REBOOT` 등의 명령 시 응답 메시지를 우선 발행한 후 시스템 제어 로직을 수행합니다.
-
-**[status 상태 코드 정의 (Enum)]**
-| `status` 값 | 의미 및 조건 |
-| :--- | :--- |
-| `COMPLETED` | 명령 정상 수행. `GET` 요청 시 `data` 객체 포함. |
-| `FAILED` | 통신 불가, 파라미터 오류 등 수행 실패. (`error_code` 및 `message` 필수) |
-| `IN_PROGRESS`| `FIRMWARE_UPDATE` 등 장기 소요 작업의 진행 상태. |
-
-**[응답 페이로드 공통 규격 - 성공 시 (제어 명령)]**
-
-```json
-{
-  "cmd_id": "req-1001",
-  "target_id": "lcu_001122334402",
-  "status": "COMPLETED",
-  "message": "Success"
-}
-```
-
-**[응답 페이로드 공통 규격 - 성공 시 (조회/GET 명령)]**
-
-```json
+// [응답] CMG ➔ Server
 {
   "cmd_id": "req-5001",
   "target_id": "lcu_001122334402",
@@ -590,45 +616,65 @@ _(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 �
 }
 ```
 
-**[응답 페이로드 공통 규격 - 실패 시 (통신 단절)]**
+#### 2) REBOOT (원격 강제 재부팅)
+장비를 원격으로 강제 재부팅합니다. (반드시 응답 메시지를 우선 발행한 후 펌웨어 제어 로직을 수행합니다.)
 
 ```json
+// [요청] Server ➔ CMG
 {
-  "cmd_id": "req-1002",
-  "target_id": "lcu_001122334403",
-  "status": "FAILED",
-  "message": "Target device is offline or unreachable",
-  "error_code": "ERR_DEVICE_OFFLINE"
+  "cmd_id": "req-5002",
+  "cmd_type": "REBOOT",
+  "target_id": "cmg_001122334401"
 }
-```
 
-**[응답 페이로드 공통 규격 - 실패 시 (요청 파라미터 오류)]**
-
-```json
-{
-  "cmd_id": "req-1003",
-  "target_id": "lcu_001122334402",
-  "status": "FAILED",
-  "message": "Invalid channel number: 7 (LCU supports max 6 channels)",
-  "error_code": "ERR_INVALID_PARAM"
-}
-```
-
-**[응답 페이로드 공통 규격 - 작업 진행 중]**
-
-```json
+// [응답] CMG ➔ Server
 {
   "cmd_id": "req-5002",
   "target_id": "cmg_001122334401",
-  "status": "IN_PROGRESS",
-  "data": {
-    "progress_percent": 45
-  },
-  "message": "Downloading firmware..."
+  "status": "COMPLETED",
+  "message": "Rebooting system..."
 }
 ```
 
-### 4.4. 자발적 상태 변화 이벤트 보고 (Autonomous Event: CMG ➔ Server)
+#### 3) FIRMWARE_UPDATE (펌웨어 업데이트)
+장기 소요 작업에 대한 IN_PROGRESS 1차 응답 및 COMPLETED 2차 응답의 예시입니다.
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-5003",
+  "cmd_type": "FIRMWARE_UPDATE",
+  "target_id": "lcu_001122334402",
+  "download_url": "http://exsaver.net/firmware/lcu_v1.3.0.bin",
+  "target_version": "v1.3.0",
+  "checksum": "a1b2c3d4e5f6e7f8..."
+}
+
+// [1차 응답 - 수신 직후 발행] CMG ➔ Server
+{
+  "cmd_id": "req-5003",
+  "target_id": "lcu_001122334402",
+  "status": "IN_PROGRESS",
+  "data": {
+    "progress_percent": 0
+  },
+  "message": "Downloading firmware..."
+}
+
+// [2차 최종 응답 - 작업 완료 후 발행] CMG ➔ Server
+{
+  "cmd_id": "req-5003",
+  "target_id": "lcu_001122334402",
+  "status": "COMPLETED",
+  "message": "Firmware update successful"
+}
+```
+
+<br><br><br><br>
+
+---
+
+## 4.3. 자발적 상태 변화 이벤트 보고 (Autonomous Event: CMG ➔ Server)
 
 - **Topic**: `exsaver/cmg/{cmg_id}/event/state_change`
 - **목적**: 기기 로컬의 자발적인 릴레이 상태 변경 발생 시, 주기적 보고(`data`)를 대기하지 않고 즉시 변경 상태를 전송하여 상위 시스템의 동기화를 수행합니다.
@@ -639,7 +685,6 @@ _(참고: 스케줄 저장 및 실행 주체는 메인 게이트웨이(CMG)가 �
   4. 재부팅 등 기기 자체 초기화에 의한 릴레이 상태 변경.
 
 **[상태 변화 이벤트 페이로드 규격]**
-
 ```json
 {
   "event_type": "STATE_CHANGE",
