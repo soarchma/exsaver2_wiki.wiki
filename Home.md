@@ -980,6 +980,7 @@ RTU 현재 도면 화면 및 구역 트리거 설정 상태를 조회합니다.
 
 **A. 단일 기기 제어 원인 (Single-Device Triggers)**
 주로 `STATE_CHANGE` 이벤트와 함께 사용됩니다.
+
 - `MANUAL`: LCU 본체 물리 스위치 수동 조작
 - `AUTO_CUTOFF`: 대기전력 차단 조건 충족으로 인한 자동 제어 (절감량 집계용)
 - `RTU_SINGLE_TOUCH`: 현장 RTU(터치 패널)를 통한 개별 기기 핀포인트 조작
@@ -988,6 +989,7 @@ RTU 현재 도면 화면 및 구역 트리거 설정 상태를 조회합니다.
 
 **B. 다중 기기 일괄 제어 원인 (Multi-Device Triggers)**
 주로 `GROUP_EXECUTION_REPORT` 요약 이벤트와 함께 사용됩니다.
+
 - `RTU_GROUP_TOUCH`: 현장 RTU를 통한 구역(논리 그룹) 일괄 조작
 - `SCHEDULE`: CMG 내장 스케줄러(시간 도래)에 의한 일괄 자동 실행
 - `SERVER_GROUP_CMD`: 서버 원격 논리 그룹 일괄 명령(`GROUP_CONTROL`) 실행 결과
@@ -995,6 +997,7 @@ RTU 현재 도면 화면 및 구역 트리거 설정 상태를 조회합니다.
 ---
 
 ##### 1) STATE_CHANGE (단일 기기 상태 변화 보고)
+
 본체 물리 스위치 강제 조작, RTU 개별 기기 조작, 단일 대기전력 자동 차단 등 개별 LCU 단위에서 발생한 소규모 상태 변화를 즉시 보고합니다.
 
 - **Topic**: `exsaver/cmg/{cmg_id}/event/state_change`
@@ -1004,7 +1007,7 @@ RTU 현재 도면 화면 및 구역 트리거 설정 상태를 조회합니다.
   "event_type": "STATE_CHANGE",
   "target_id": "cmg_001122334401",
   "trigger_type": "RTU_SINGLE_TOUCH", // 단일 기기 제어 원인 명시
-  "trigger_id": "rtu_001122334405",   // 조작이 발생한 원천 RTU ID (MANUAL, AUTO_CUTOFF 등일 경우 생략 가능)
+  "trigger_id": "rtu_001122334405", // 조작이 발생한 원천 RTU ID (MANUAL, AUTO_CUTOFF 등일 경우 생략 가능)
   "lcu_id": "lcu_001122334402",
   "channels": [
     { "ch_no": 1, "action": "OFF" },
@@ -1015,6 +1018,7 @@ RTU 현재 도면 화면 및 구역 트리거 설정 상태를 조회합니다.
 ```
 
 ##### 2) GROUP_EXECUTION_REPORT (다중 기기 일괄 제어 결과 요약 보고)
+
 RTU 터치 구역(Zone) 조작이나 내장 스케줄에 의해 논리 그룹 단위의 대규모 제어가 발생했을 때 발행합니다. 수백 개의 전체 기기 리스트를 생략하고, **성공/실패 요약(Summary)과 제어에 실패한 타겟 배열(Exception)만 전송**하여 네트워크 부하를 극소화합니다.
 
 - **Topic**: `exsaver/cmg/{cmg_id}/event/execution_report`
@@ -1023,9 +1027,9 @@ RTU 터치 구역(Zone) 조작이나 내장 스케줄에 의해 논리 그룹 �
 {
   "event_type": "GROUP_EXECUTION_REPORT",
   "target_id": "cmg_001122334401",
-  "trigger_type": "SCHEDULE",      // 다중 기기 일괄 제어 원인 명시
-  "trigger_id": "sch-001",         // 원인이 된 스케줄 ID 또는 RTU Zone ID
-  "executed_group_id": "grp-local-light-01", 
+  "trigger_type": "SCHEDULE", // 다중 기기 일괄 제어 원인 명시
+  "trigger_id": "sch-001", // 원인이 된 스케줄 ID 또는 RTU Zone ID
+  "executed_group_id": "grp-local-light-01",
   "action": "OFF",
   "ts": 1773332000,
   "summary": {
@@ -1052,7 +1056,7 @@ RTU 터치 구역(Zone) 조작이나 내장 스케줄에 의해 논리 그룹 �
   "event_type": "REPORT_ENTITY_CHANGE",
   "target_id": "cmg_001122334401",
   "entity_type": "SCHEDULE", // 대상 타입: 'GROUP' 또는 'SCHEDULE'
-  "action": "UPSERT",        // 수행 작업: 'UPSERT'(생성/수정) 또는 'DELETE'(삭제)
+  "action": "UPSERT", // 수행 작업: 'UPSERT'(생성/수정) 또는 'DELETE'(삭제)
   "ts": 1773335000,
   "data": {
     // 💡 action이 'DELETE'일 경우 id 정보만 포함
@@ -1103,6 +1107,36 @@ CMG가 재부팅되어 서버와 재접속(Birth Message 발행 직후)하거나
   }
 }
 ```
+
+<br>
+
+#### 4.4. 데이터 무결성 검증용 해시(Hash) 생성 규칙
+
+멀티 마스터 동기화 및 `SYNC_DIGEST` 이벤트에서 사용되는 `hash` 값은 서버와 CMG 간의 데이터 일치 여부를 판별하는 핵심 키입니다. JSON 직렬화 라이브러리 간의 공백/순서 차이로 인한 해시 불일치를 방지하기 위해, 반드시 아래의 **평문 결합 규칙(Plain Text Concatenation)**을 거친 후 해싱해야 합니다.
+
+- **해시 알고리즘**: `SHA-256`
+- **출력 포맷**: 64자리 소문자 Hex String
+
+##### 1) 그룹(Group) 해시 생성 규칙
+
+- **결합 포맷**: `{group_id}|{lcu_id}:{ch_no},{lcu_id}:{ch_no},...`
+- **정렬 규칙**: `targets` 배열을 `lcu_id` 오름차순(A-Z) ➔ `ch_no` 오름차순 순서로 반드시 정렬한 후 콤마(`,`)로 이어 붙입니다.
+- **생성 예시**:
+  - 데이터: `grp-local-light-01`에 `lcu_...02`의 2번, 1번 채널이 속해 있을 경우
+  - 평문: `grp-local-light-01|lcu_001122334402:1,lcu_001122334402:2`
+  - 최종 Hash (SHA-256): `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855` (예시)
+
+##### 2) 스케줄(Schedule) 해시 생성 규칙
+
+- **결합 포맷**: `{schedule_id}|{time}|{days}|{actions}`
+- **정렬 및 결합 규칙**:
+  - `days`: 월요일(MON)부터 일요일(SUN) 순서대로 정렬하여 콤마(`,`)로 결합. (예: `MON,TUE,WED`)
+  - `actions`: `target_type` ➔ `target_id` (또는 `lcu_id`) 오름차순 ➔ `ch_no` 오름차순으로 정렬.
+  - 액션 개별 포맷: `DEVICE` 타입은 `D:{lcu_id}:{ch_no}:{action}`, `GROUP` 타입은 `G:{target_id}:{action}` 형태로 변환 후 콤마(`,`)로 결합.
+- **생성 예시**:
+  - 데이터: `sch-001`, `18:00`, 월/수/금, [그룹 1개 OFF, 단일 LCU 1개 OFF]
+  - 평문: `sch-001|18:00|MON,WED,FRI|D:lcu_001122334405:4:OFF,G:grp-local-light-01:OFF`
+  - 최종 Hash (SHA-256): `(생성된 64자리 소문자 Hex 문자열)`
 
 <br><br><br><br>
 
