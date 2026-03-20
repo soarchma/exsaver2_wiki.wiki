@@ -1,19 +1,20 @@
 # EXSAVER 2.0 Edge Gateway (CMG) 연동 규격서
 
-**문서 버전**: v1.0.0-draft.6<br>
-**작성일**: 2026-03-17<br>
-**대상**: EXSAVER 2.0 플랫폼 서버 ↔ CMG(현장 엣지 게이트웨이) 연동 개발자
+**문서 버전**: v1.0.0-draft.7<br>
+**작성일**: 2026-03-20<br>
+**대상**: EXSAVER 2.0 플랫폼 서버 ↔ CMG(현장 엣지 게이트웨이) 연동 개발자<br>
 
 ## 문서 변경 이력 (Revision History)
 
-| 버전           | 변경 일자  | 변경 내역                                                                                                                                                                                                                                                                                                                                                                                                                                        | 작성자 |
-| :------------- | :--------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
-| v1.0.0-draft.1 | 2026-02-27 | - 연동 규격서 초안 작성<br>- MQTT 통신 규격 및 제어/수집 페이로드 구조 정의                                                                                                                                                                                                                                                                                                                                                                      | -      |
-| v1.0.0-draft.2 | 2026-03-06 | - [수정] 6항. 장애 대응 및 누적 데이터 무결성 보장 정책 전면 재작성 (오프셋 보정 아키텍처 반영)<br>- [추가] 7항. 데이터 흐름 및 저장 관점의 취약점과 한계 신설                                                                                                                                                                                                                                                                                   | -      |
-| v1.0.0-draft.3 | 2026-03-06 | - [추가] 4.1.1항. 과거 데이터 일괄 전송(Bulk) 페이로드 규격 및 트래픽 제어 정책 신설                                                                                                                                                                                                                                                                                                                                                             | -      |
-| v1.0.0-draft.4 | 2026-03-12 | - **[정책 변경] 'Zero-Bulk(과거 데이터 일괄 전송 폐지)' 전략 도입**<br>- [변경] 기존 `bulk` 관련 조항은 당분간 히스토리 비교를 위해 취소선 처리하여 유지<br>- [수정] 6.1항 및 6.2항 상위 통신 장애 시 복구 시나리오 변경 (최신값 1건 전송)                                                                                                                                                                                                       | -      |
-| v1.0.0-draft.5 | 2026-03-17 | - [규격 보완] 비동기 환경의 `cmd_id` 목적(트랜잭션 식별) 및 중복 수신(Idempotency) 방어 규칙 명시<br>- [규격 보완] `RELAY_CONTROL` 제어 성공 응답(ACK)에 실제 변경된 릴레이 상태값 포함 규칙 신설                                                                                                                                                                                                                                                | -      |
-| v1.0.0-draft.6 | 2026-03-17 | - **[구조 개편]** 4.1~4.3항 제목 계층(Hierarchy) 통일<br>- **[기능 추가]** `POLL_ALL_DATA` (전체 즉시 데이터 수집) 명령어 추가<br>- **[규격 최적화] 펌웨어 개발 환경(C/C++) 최적화를 위한 5대 체크포인트 반영**<br> 1) QoS 정책 명시<br> 2) 배열 및 문자열 최대 크기(Max Size) 제한 명시<br> 3) 부분 성공(Partial Success) 응답 정책 추가<br> 4) **`ts` 타임스탬프 규격을 ISO 8601에서 Unix Epoch Time(`time_t`, 초 단위 정수형)으로 전면 교체** | -      |
+| 버전           | 변경 일자  | 변경 내역                                                                                                                                                                                                                                                                                                                                                                                                                        | 작성자 |
+| :------------- | :--------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----- |
+| v1.0.0-draft.1 | 2026-02-27 | - 연동 규격서 초안 작성<br>- MQTT 통신 규격 및 제어/수집 페이로드 구조 정의                                                                                                                                                                                                                                                                                                                                                      | -      |
+| v1.0.0-draft.2 | 2026-03-06 | - [수정] 6항. 장애 대응 및 누적 데이터 무결성 보장 정책 전면 재작성 (오프셋 보정 아키텍처 반영)<br>- [추가] 7항. 데이터 흐름 및 저장 관점의 취약점과 한계 신설                                                                                                                                                                                                                                                                   | -      |
+| v1.0.0-draft.3 | 2026-03-06 | - [추가] 4.1.1항. 과거 데이터 일괄 전송(Bulk) 페이로드 규격 및 트래픽 제어 정책 신설                                                                                                                                                                                                                                                                                                                                             | -      |
+| v1.0.0-draft.4 | 2026-03-12 | - **[정책 변경] 'Zero-Bulk(과거 데이터 일괄 전송 폐지)' 전략 도입**<br>- [변경] 기존 `bulk` 관련 조항은 당분간 히스토리 비교를 위해 취소선 처리하여 유지<br>- [수정] 6.1항 및 6.2항 상위 통신 장애 시 복구 시나리오 변경 (최신값 1건 전송)                                                                                                                                                                                       | -      |
+| v1.0.0-draft.5 | 2026-03-17 | - [규격 보완] 비동기 환경의 `cmd_id` 목적(트랜잭션 식별) 및 중복 수신(Idempotency) 방어 규칙 명시<br>- [규격 보완] `RELAY_CONTROL` 제어 성공 응답(ACK)에 실제 변경된 릴레이 상태값 포함 규칙 신설                                                                                                                                                                                                                                | -      |
+| v1.0.0-draft.6 | 2026-03-17 | - **[구조 개편]** 4.1~4.3항 제목 계층(Hierarchy) 통일<br>- **[기능 추가]** `POLL_ALL_DATA` (전체 즉시 데이터 수집) 명령어 추가<br>- **[규격 최적화] 펌웨어 개발 환경(C/C++) 최적화를 위한 5대 체크포인트 반영**                                                                                                                                                                                                                  | -      |
+| v1.0.0-draft.7 | 2026-03-20 | - **[아키텍처 전면 개편] 계층형 통합 그룹(Universal Group) 및 하이브리드 스케줄링 도입**<br>- **[트래픽 최적화]** 전체 덮어쓰기 로직 폐기 및 증분 동기화(CRUD) 명령어(`MANAGE_GROUP`, `MANAGE_SCHEDULE`) 도입<br>- **[무결성 강화]** 해시(Hash) 및 타임스탬프 기반 멀티 마스터 상태 동기화 기법 추가<br>- **[보고 체계 최적화]** 다중 제어 시 예외(실패) 기반 요약 보고(`GROUP_EXECUTION_REPORT`)로 변경 및 엔티티 역동기화 지원 | -      |
 
 <br>
 
@@ -66,30 +67,24 @@ graph LR
 
 ### 2.3. 토픽(Topic) 구조 (Flattening 적용)
 
-물리적 위치 이동에 따른 하위 통신 토픽 수정 작업을 방지하기 위해, 건물이나 층수 같은 위치 정보를 배제한 **'평탄화(Flattened)'** 토픽 구조를 사용합니다. 모든 통신은 `exsaver/cmg/{cmg_id}/...` 형태로 이루어지며, 목적에 따라 아래와 같이 세분화됩니다.
+EXSAVER 2.0의 MQTT 토픽은 단일 CMG(Edge Gateway)를 기준으로 **명령(Command), 응답(ACK), 이벤트(Event), 주기적 데이터(Data), 상태(Status)** 5가지 계층으로 분리하여 관리합니다. 모든 토픽의 최상위 경로는 `exsaver/cmg/{cmg_id}/`로 시작합니다.
 
-**① CMG 상태 보고 (Status & LWT)**
+| 방향 (Pub ➔ Sub) | 토픽 경로 (Topic Path)                    | QoS    | 설명 및 포함되는 페이로드 타입                                                                                                                                                                                                                                                                                                                                               |
+| :--------------- | :---------------------------------------- | :----- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Server ➔ CMG** | `exsaver/cmg/{cmg_id}/cmd`                | 1      | **[하향 명령]** 서버가 CMG로 제어 및 설정 명령을 내릴 때 사용합니다.<br>• `MANAGE_GROUP`, `GROUP_CONTROL`<br>• `MANAGE_SCHEDULE`<br>• `REQUEST_SYNC_DIGEST`<br>• `SET_RTU_TARGET_LCU` 등                                                                                                                                                                                     |
+| **CMG ➔ Server** | `exsaver/cmg/{cmg_id}/cmd_ack`            | 1      | **[명령 응답]** CMG가 서버의 `cmd`를 수신하고 처리한 결과를 회신할 때 사용합니다.<br>• `status: "COMPLETED" / "FAILED"`<br>• `GET_XXX` 명령어의 결과 `data` 포함                                                                                                                                                                                                             |
+| **CMG ➔ Server** | `exsaver/cmg/{cmg_id}/event/{event_type}` | 1      | **[비동기 이벤트]** CMG에서 자발적/예외적 상태 변화가 발생했을 때 즉시 보고합니다. 토픽 끝에 이벤트 타입을 명시하여 워커의 라우팅 속도를 높입니다.<br>• `.../event/state_change` (단일 물리 조작)<br>• `.../event/execution_report` (그룹/스케줄 제어 결과 요약)<br>• `.../event/entity_change` (멀티마스터 역동기화)<br>• `.../event/sync_digest` (무결성 검사용 해시 보고) |
+| **CMG ➔ Server** | `exsaver/cmg/{cmg_id}/data`               | 0 or 1 | **[주기적 텔레메트리]** 1분(또는 설정된 주기) 단위로 수집된 각 LCU의 전압, 전류, 전력량, 역률 등의 계측 데이터를 전송합니다. (QoS 0 권장)                                                                                                                                                                                                                                    |
+| **CMG ↔ Server** | `exsaver/cmg/{cmg_id}/status`             | 1      | **[기기 생존 상태]** 연결 상태 관리를 위해 사용합니다.<br>• LWT(Last Will and Testament): `{"status": "offline"}`<br>• Birth Message (재부팅 시): `{"status": "online"}`                                                                                                                                                                                                     |
 
-- **토픽**: `exsaver/cmg/{cmg_id}/status`
-- **용도**: CMG가 브로커에 접속했을 때의 연결 알림(Birth) 및 비정상 종료 시 시스템에서 발행하는 연결 종료(LWT) 메시지용.
+#### 💡 와일드카드 구독 (서버 Worker 전용)
 
-**② LCU 전력 데이터 수집 (Telemetry)**
+서버의 백엔드 MQTT 워커(Worker)는 모든 CMG의 메시지를 한 번에 수신하기 위해 다음과 같이 와일드카드(`+`) 토픽을 구독(Subscribe)하여 중앙 처리합니다.
 
-- **토픽**: `exsaver/cmg/{cmg_id}/lcu/{lcu_id}/data`
-- **실제 예시**: `exsaver/cmg/cmg_001122334401/lcu/lcu_001122334402/data`
-- **용도**: 하위 LCU들이 1분 주기로 측정하는 전력 데이터(약어 JSON)를 서버로 전송할 때 사용.
-
-**③ 서버 ➔ CMG 제어 명령 수신 (Command)**
-
-- **토픽**: `exsaver/cmg/{cmg_id}/cmd`
-- **실제 예시**: `exsaver/cmg/cmg_001122334401/cmd`
-- **용도**: 서버가 CMG에 릴레이 제어, 기기 프로비저닝, 네트워크 복구(RESTORE) 등의 명령을 전송할 때 사용.
-
-**④ CMG ➔ 서버 명령 수행 결과 보고 (Event)**
-
-- **토픽**: `exsaver/cmg/{cmg_id}/event/{event_type}`
-- **실제 예시**: `exsaver/cmg/cmg_001122334401/event/provision`
-- **용도**: 수신된 명령의 처리 결과(성공/실패 여부)를 서버로 회신할 때 사용.
+- `exsaver/cmg/+/cmd_ack`
+- `exsaver/cmg/+/event/+`
+- `exsaver/cmg/+/data`
+- `exsaver/cmg/+/status`
 
 ### 2.4. QoS (Quality of Service) 정책
 
@@ -163,7 +158,9 @@ stateDiagram-v2
 ### 4.1. LCU 전력 데이터 (Telemetry: CMG ➔ Server)
 
 - **Topic**: `exsaver/cmg/{cmg_id}/lcu/{lcu_id}/data`
-- **구조**: LCU 공통 환경 데이터(전압, 주파수, 온도)와 하위 채널별 데이터 배열(`ch`)을 분리하여 중복 트래픽을 최소화한 구조.
+- **QoS**: `0`
+- **구조**: LCU 공통 환경 데이터(전압, 주파수, 온도, 습도)와 하위 채널별 데이터 배열(`ch`)을 분리하여 중복 트래픽을 최소화한 구조.
+- **참고(Vrms, Freq)**: 하드웨어 센서는 채널별로 전압과 주파수를 개별 계측하지만, 페이로드 최적화를 위해 **Meter #1의 Vrms와 Freq를 해당 LCU의 대표값**으로 사용하여 공통 데이터 객체에 담아 전송합니다.
 
 **[데이터 페이로드 예시 (6채널 LCU 기준)]**
 _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 객체가 누락 없이 포함되어야 합니다.)_
@@ -174,6 +171,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
   "v": 220.1,
   "hz": 59.9,
   "pt": 42.5,
+  "h": 35.2,
   "ch": [
     {
       "n": 1,
@@ -248,6 +246,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 | `v` | voltage_v | Float | LCU 입력단 전압 (V) |
 | `hz` | frequency_hz | Float | LCU 입력단 교류 주파수 (Hz) |
 | `pt` | pcb_temp_c | Float | LCU 기판 내부 온도 (화재 예방 및 수명 모니터링용, ℃) |
+| `h` | pcb_humidity | Float | LCU 기판 내부 습도 (%) |
 | `ch` | channels | Array | 하위 채널별 개별 전력 데이터 배열 (최대 6개) |
 
 **[채널별 개별 데이터 (`ch` 배열 내부)]**
@@ -255,42 +254,25 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 | :--- | :--- | :--- | :--- |
 | `n` | ch_no | Integer | LCU 내 물리적 채널 번호 (4채널: 1-4, 6채널: 1-6) |
 | `s` | status | Integer | 릴레이 현재 물리적 상태 (`1` = ON, `0` = OFF) |
-| `w` | power_w | Float | 해당 채널의 유효 전력 (W) |
+| `w` | active_power | Float | 해당 채널의 유효 전력 (W) |
 | `a` | current_a | Float | 해당 채널의 전류 (A) |
 | `pf` | power_factor | Float | 해당 채널 부하의 역률 (0.0 ~ 1.0) |
 | `sw` | saved_w | Float | 현재 차단(OFF) 상태로 인해 실시간 절감 중인 순시 대기전력 (W) |
-| `cw` | cumulative_power_wh | Double 또는 Integer | 기기 최초 설치 후 누적 사용 전력량 (Wh) |
-| `cs` | cumulative_saved_wh | Double 또는 Integer | 기기 최초 설치 후 누적 절감 전력량 (Wh) |
+| `cw` | cumulative_power_wh | Double | 누적 사용 전력량 (Wh, 소수점 1자리) |
+| `cs` | cumulative_saved_wh | Double | 누적 절감 전력량 (Wh, 소수점 1자리, 가상 데이터) |
 
-> ⚠️ **[펌웨어 개발 시 누적 데이터(cw, cs) 타입 유의사항]**
-> `cw`와 `cs` 데이터는 누적 값의 크기 증가에 따라 C/C++의 32-bit `float` 자료형 사용 시 정밀도 손실(Precision Loss)로 인한 계측 오류가 발생할 수 있습니다.
-> **반드시 64-bit `double` 형을 사용하거나, `uint32_t` (Integer) 자료형을 사용하여 정수형 Wh 단위로 전송**해 주시기 바랍니다.
-
-<br>
-
-> ⚠️ **[폐기됨] 아래 4.1.1 조항은 'Zero-Bulk' 정책 도입으로 삭제되었습니다. (히스토리 파악을 위해 당분간 취소선 유지)**
-
-~~### 4.1.1. 과거 데이터 일괄 전송 (Bulk Telemetry: CMG ➔ Server)~~
-
-~~- **Topic**: `exsaver/cmg/{cmg_id}/lcu/{lcu_id}/bulk`~~
-~~- **목적**: 상위 네트워크 단절 구간 동안 CMG 로컬 스토리지에 임시 버퍼링된 하위 LCU의 과거 계측 데이터를 네트워크 복원 시 서버로 전송합니다.~~
-
-~~**[트래픽 제어 및 분할 전송 정책 (Rate Limiting & Chunking)]**~~
-~~1. **초기 지연 분산 (Random Jitter)**: CMG는 상위 네트워크 복구 및 MQTT 접속 직후 즉시 `bulk` 전송을 시작해서는 안 됩니다. 각 기기는 **10초에서 60초 사이의 난수(Random) 대기 시간**을 가진 후 전송을 개시하여 접속 부하를 분산합니다.~~
-~~2. **패킷 분할 (Chunking)**: 1회 `bulk` 페이로드 발행 시 포함되는 데이터는 **최대 60건(1시간 분량)**으로 제한합니다.~~
-~~3. **전송 속도 제한 (Delay between Publishes)**: 1개의 분할된 `bulk` 메시지를 발행한 후, 다음 `bulk` 메시지를 발행하기 전까지 **최소 500ms(0.5초) 이상의 의도적 지연(Delay)**을 적용해야 합니다.~~
-~~4. _(서버 처리 지침)_: 서버 백엔드는 `bulk` 토픽을 실시간 `data` 프로세스와 물리적으로 분리된 비동기 워커(Queue)에서 처리하여 실시간 제어 명령 처리에 지연이 발생하지 않도록 격리(Isolation)해야 합니다.~~
-
-~~**[BULK 데이터 페이로드 규격]**~~
-~~기존 `data` 페이로드 객체들을 `records` 배열 내에 포함하고, 배열의 크기를 `count`로 명시하는 래퍼(Wrapper) 구조를 사용합니다.~~
-
-```json
-// [폐기됨] BULK 페이로드 예시
-// {
-//   "count": 2,
-//   "records": [ ...생략... ]
-// }
-```
+> ⚠️ **[중요: 펌웨어 개발 시 센서 원시값(Raw) 스케일 변환 가이드]**
+> 서버의 하드웨어 종속성을 제거하기 위해, CMG는 JSON 직렬화 전 센서 레지스터의 원시값을 아래 규칙에 따라 **실제 물리량 스케일로 변환(`Double/Float` 캐스팅)**하여 전송해야 합니다.
+>
+> - **`* 0.1` 곱하기 적용 (반드시 64-bit `double` 사용)**:
+>   - 누적 전력량(`cw`, `cs`)은 원시값이 `UINT32_T`이므로, 누적값이 커질 경우 32-bit `float` 연산 시 정밀도 손실(Precision Loss)로 데이터가 증가하지 않는 버그가 발생합니다. 반드시 `double` 형으로 캐스팅하여 연산 후 전송하십시오.
+>   - 온도(`pt`), 습도(`h`) 역시 0.1을 곱하여 전송합니다.
+> - **`* 0.01` 곱하기 적용**:
+>   - 전압(`v`), 주파수(`hz`) _(예: Vrms 원시값 22010 ➔ `220.1` V)_
+> - **`* 0.001` 곱하기 적용**:
+>   - 전류(`a`), 역률(`pf`) _(예: Irms 원시값 680 ➔ `0.68` A)_
+> - **변환 없이 1:1 매핑 (원시값 = 실제값)**:
+>   - **유효 전력(`w`)**: 센서 스펙상 0.001 kW 단위이므로, 원시값 `1`이 정확히 `1 W`와 동일합니다. 추가 스케일 연산 없이 해당 정수를 그대로 Float로 담아 보내시면 됩니다.
 
 <br>
 
@@ -299,37 +281,37 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 개발자의 구현 편의를 위해 서버의 요청(Command)과 CMG의 응답(Event)을 세트로 구성하여 명세합니다.
 
 - **명령(Command) 토픽 (Server ➔ CMG)**: `exsaver/cmg/{cmg_id}/cmd`
-- **응답(Event/Ack) 토픽 (CMG ➔ Server)**: `exsaver/cmg/{cmg_id}/event/{cmd_type}_ack`
+- **응답(Event/Ack) 토픽 (CMG ➔ Server)**: `exsaver/cmg/{cmg_id}/cmd_ack`
 
 <br>
 
 **[전체 제어 명령어 (Command) 요약표]**
 각 명령어의 상세 페이로드 규격은 하단의 개별 카테고리 항목을 참조하시기 바랍니다.
 
-| 카테고리                      | `cmd_type`           | 목적 및 설명                                                  | Target   |
-| :---------------------------- | :------------------- | :------------------------------------------------------------ | :------- |
-| **1. 제어 및 모니터링**       | `RELAY_CONTROL`      | 특정 LCU의 단일/복수 릴레이 채널 전원 ON/OFF 제어             | LCU      |
-|                               | `POLL_DATA`          | 1분 주기 보고를 대기하지 않고 즉시 최신 전력 데이터 수집 요청 | LCU      |
-|                               | `POLL_ALL_DATA`      | CMG 산하의 모든 LCU 최신 전력 데이터 즉시 일괄 수집 요청      | CMG      |
-| **2. 네트워크 및 프로비저닝** | `PROVISION`          | 미할당 기기(LCU/RTU)에 NMK를 주입하여 사설 망(AVLN) 결속      | LCU, RTU |
-|                               | `UNPROVISION`        | 기기 망 이탈 및 공장초기화(NMK 초기화) 상태 전환              | LCU, RTU |
-|                               | `RESTORE_NETWORK`    | 교체된 신규 CMG에 기존 통신망 암호(NMK) 주입                  | CMG      |
-|                               | `GET_NETWORK_INFO`   | CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트 조회      | CMG      |
-|                               | `SCAN_UNPROVISIONED` | 현재 공용망(Public Network)에 대기 중인 미등록 기기 목록 스캔 | CMG      |
-| **3. 환경 설정 및 정책**      | `SYNC_TIME`          | 장비 내장 RTC 시간 동기화 (오프라인 스케줄 작동용)            | ALL      |
-|                               | `SET_STANDBY_CFG`    | 대기전력 차단 설정 (기준 전력 W, 대기 시간 지정)              | LCU      |
-|                               | `GET_STANDBY_CFG`    | 현재 기기에 적용된 대기전력 설정값 조회                       | LCU      |
-|                               | `SET_SCHEDULE`       | 현장 오프라인 스케줄 데이터 설정                              | CMG      |
-|                               | `GET_SCHEDULE`       | 현재 CMG에 저장된 스케줄 리스트 조회                          | CMG      |
-| **4. RTU 전용 제어**          | `SET_RTU_TARGET_LCU` | RTU 관할 하위 LCU MAC 리스트 할당                             | RTU      |
-|                               | `GET_RTU_TARGET_LCU` | 현재 RTU에 할당된 관할 LCU 리스트 조회                        | RTU      |
-|                               | `SET_RTU_GROUPS`     | 채널 단위 논리적 제어 그룹 생성 및 매핑 설정                  | RTU      |
-|                               | `GET_RTU_GROUPS`     | 현재 RTU에 설정된 그룹 번호별 타겟 리스트 조회                | RTU      |
-|                               | `SET_RTU_MAP_LAYOUT` | RTU 배경 도면 이미지 URL 및 구역(터치 영역) 매핑 설정         | RTU      |
-|                               | `GET_RTU_MAP_LAYOUT` | RTU 현재 도면 화면 및 구역 설정 상태 조회                     | RTU      |
-| **5. 시스템 유지보수**        | `GET_DEVICE_INFO`    | 펌웨어 버전, 하드웨어 리비전, Uptime, IP 주소 조회            | ALL      |
-|                               | `REBOOT`             | 장비 원격 강제 재부팅                                         | ALL      |
-|                               | `FIRMWARE_UPDATE`    | 펌웨어 업데이트 수행 명령 (URL 포함)                          | ALL      |
+| 카테고리                      | `cmd_type`            | 목적 및 설명                                                  | Target   |
+| :---------------------------- | :-------------------- | :------------------------------------------------------------ | :------- |
+| **1. 제어 및 모니터링**       | `RELAY_CONTROL`       | 특정 LCU의 단일/복수 릴레이 채널 전원 ON/OFF 핀포인트 제어    | LCU      |
+|                               | `GROUP_CONTROL`       | 특정 논리 그룹(Local Group) 단위 일괄 ON/OFF 제어 (신규)      | CMG      |
+|                               | `POLL_DATA`           | 1분 주기 보고를 대기하지 않고 즉시 최신 전력 데이터 수집 요청 | LCU      |
+|                               | `POLL_ALL_DATA`       | CMG 산하의 모든 LCU 최신 전력 데이터 즉시 일괄 수집 요청      | CMG      |
+| **2. 네트워크 및 프로비저닝** | `PROVISION`           | 미할당 기기(LCU/RTU)에 NMK를 주입하여 사설 망(AVLN) 결속      | LCU, RTU |
+|                               | `UNPROVISION`         | 기기 망 이탈 및 공장초기화(NMK 초기화) 상태 전환              | LCU, RTU |
+|                               | `RESTORE_NETWORK`     | 교체된 신규 CMG에 기존 통신망 암호(NMK) 주입                  | CMG      |
+|                               | `GET_NETWORK_INFO`    | CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트 조회      | CMG      |
+|                               | `SCAN_UNPROVISIONED`  | 현재 공용망(Public Network)에 대기 중인 미등록 기기 목록 스캔 | CMG      |
+| **3. 환경 설정 및 정책**      | `SYNC_TIME`           | 장비 내장 RTC 시간 동기화 (오프라인 스케줄 작동용)            | ALL      |
+|                               | `SET_STANDBY_CFG`     | 대기전력 차단 설정 (기준 전력 W, 대기 시간 지정)              | LCU      |
+|                               | `GET_STANDBY_CFG`     | 현재 기기에 적용된 대기전력 설정값 조회                       | LCU      |
+|                               | `MANAGE_GROUP`        | 논리 그룹(Local Group) 1개 단위 생성/수정/삭제 (증분 동기화)  | CMG      |
+|                               | `MANAGE_SCHEDULE`     | 하이브리드 스케줄 1건 단위 생성/수정/삭제 (증분 동기화)       | CMG      |
+|                               | `REQUEST_SYNC_DIGEST` | 서버 주도 CMG 그룹/스케줄 해시(Hash) 무결성 상태 점검 요청    | CMG      |
+| **4. RTU 전용 제어**          | `SET_RTU_TARGET_LCU`  | RTU 관할 하위 LCU MAC 리스트 할당                             | RTU      |
+|                               | `GET_RTU_TARGET_LCU`  | 현재 RTU에 할당된 관할 LCU 리스트 조회                        | RTU      |
+|                               | `SET_RTU_MAP_LAYOUT`  | RTU 배경 도면 이미지 URL 및 구역(터치 영역) 트리거 매핑 설정  | RTU      |
+|                               | `GET_RTU_MAP_LAYOUT`  | RTU 현재 도면 화면 및 구역 트리거 설정 상태 조회              | RTU      |
+| **5. 시스템 유지보수**        | `GET_DEVICE_INFO`     | 펌웨어 버전, 하드웨어 리비전, Uptime, IP 주소 조회            | ALL      |
+|                               | `REBOOT`              | 장비 원격 강제 재부팅                                         | ALL      |
+|                               | `FIRMWARE_UPDATE`     | 펌웨어 업데이트 수행 명령 (URL 포함)                          | ALL      |
 
 **[응답 정책 및 cmd_id 처리 규칙]**
 
@@ -361,7 +343,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 
 #### 카테고리 1: 제어 및 모니터링 (Control & Monitor)
 
-##### 1) RELAY_CONTROL (릴레이 제어)
+##### 1) RELAY_CONTROL (단일 기기 릴레이 제어)
 
 특정 LCU의 단일/복수 릴레이 채널 전원을 제어합니다. (채널 배열 최대 6개)
 
@@ -379,7 +361,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
   ]
 }
 
-// [응답] CMG ➔ Server (Topic: .../event/relay_control_ack)
+// [응답] CMG ➔ Server (Topic: .../cmd_ack)
 {
   "cmd_id": "req-1001",
   "target_id": "lcu_001122334402",
@@ -394,7 +376,38 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 }
 ```
 
-##### 2) POLL_DATA (특정 기기 즉시 데이터 수집)
+##### 2) GROUP_CONTROL (논리 그룹 일괄 제어)
+
+대시보드에서 다중 제어 실행 시, 수백 개의 기기 배열을 보내는 대신 사전에 동기화된 `group_id` 하나만 전송하여 네트워크 대역폭을 절약합니다.
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-grp-ctrl-001",
+  "cmd_type": "GROUP_CONTROL",
+  "target_id": "cmg_001122334401",
+  "group_id": "grp-local-light-01",
+  "action": "OFF"
+}
+
+// [응답] CMG ➔ Server (Topic: .../cmd_ack)
+{
+  "cmd_id": "req-grp-ctrl-001",
+  "target_id": "cmg_001122334401",
+  "status": "COMPLETED",
+  "message": "Group control executed",
+  "data": {
+    "group_id": "grp-local-light-01",
+    // 실제 상태가 변경 확정된 LCU 상태만 취합하여 보고 (부분 성공 대비)
+    "results": [
+      { "lcu_id": "lcu_001122334402", "ch_no": 1, "status": "OFF" },
+      { "lcu_id": "lcu_001122334402", "ch_no": 2, "status": "ON" } // 제어 실패 타겟 표기
+    ]
+  }
+}
+```
+
+##### 3) POLL_DATA (특정 기기 즉시 데이터 수집)
 
 1분 주기 보고를 대기하지 않고 즉시 최신 전력 데이터를 수집합니다.
 
@@ -406,7 +419,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
   "target_id": "lcu_001122334402"
 }
 
-// [응답] CMG ➔ Server (Topic: .../event/poll_data_ack)
+// [응답] CMG ➔ Server
 // (주의: 계측 데이터 자체는 이 응답에 포함하지 않으며, 이 응답 직후 `data` 토픽으로 해당 기기의 계측 데이터를 강제 발행합니다.)
 {
   "cmd_id": "req-1002",
@@ -416,7 +429,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 }
 ```
 
-##### 3) POLL_ALL_DATA (전체 즉시 데이터 수집)
+##### 4) POLL_ALL_DATA (전체 즉시 데이터 수집)
 
 CMG 관할 하에 있는 모든 LCU의 최신 전력 데이터를 즉시 수집합니다. 서버 초기화 및 대시보드 일괄 동기화에 사용됩니다.
 
@@ -428,8 +441,8 @@ CMG 관할 하에 있는 모든 LCU의 최신 전력 데이터를 즉시 수집�
   "target_id": "cmg_001122334401"
 }
 
-// [응답] CMG ➔ Server (Topic: .../event/poll_all_data_ack)
-// (주의: CMG는 응답 전송 후, 브로커 및 PLC 망의 과부하(Burst)를 방지하기 위해 각 LCU의 최신 캐시 데이터를 약간의 지연(예: 10~50ms)을 두고 순차적으로 `data` 토픽으로 발행해야 합니다.)
+// [응답] CMG ➔ Server
+// (주의: CMG는 응답 전송 후 브로커 과부하를 방지하기 위해 10~50ms 지연을 두고 순차적으로 `data` 토픽을 발행해야 합니다.)
 {
   "cmd_id": "req-1003",
   "target_id": "cmg_001122334401",
@@ -567,7 +580,7 @@ CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트를 조회�
 
 ---
 
-#### 카테고리 3: 환경 설정 및 정책 (Config & Policy)
+#### 카테고리 3: 환경 설정 및 통합 제어 정책 (Config & Universal Control)
 
 ##### 1) SYNC_TIME (시간 동기화)
 
@@ -643,73 +656,117 @@ LCU의 대기전력 차단 기준값을 설정합니다.
 }
 ```
 
-##### 4) SET_SCHEDULE (오프라인 스케줄 설정)
+##### 4) MANAGE_GROUP (통합 논리 그룹 증분 동기화)
 
-현장 오프라인 스케줄 데이터를 CMG에 저장합니다. (`schedules` 배열 최대 20개 허용)
+특정 논리 그룹 1개에 대한 생성/수정/삭제 작업을 수행합니다. (트래픽 최적화를 위해 전체 배열 전송을 피함)
 
 ```json
-// [요청] Server ➔ CMG
+// [요청] Server ➔ CMG : 생성 또는 타겟 수정 (UPSERT)
 {
-  "cmd_id": "req-3003",
-  "cmd_type": "SET_SCHEDULE",
+  "cmd_id": "req-grp-add-001",
+  "cmd_type": "MANAGE_GROUP",
   "target_id": "cmg_001122334401",
-  "schedules": [
-    {
-      "schedule_id": "sch-001",
-      "time": "18:00",
-      "days": ["MON", "TUE", "WED", "THU", "FRI"],
-      "actions": [
-        { "lcu_id": "lcu_001122334402", "ch_no": 1, "action": "OFF" }
-      ]
-    }
-  ]
+  "action": "UPSERT",
+  "group_data": {
+    "group_id": "grp-local-light-01",
+    "updated_ts": 1773335000,
+    "hash": "a1b2c3d4e5f6...", // 무결성 대조용 서버 해시값
+    "targets": [
+      { "lcu_id": "lcu_001122334402", "ch_no": 1 },
+      { "lcu_id": "lcu_001122334402", "ch_no": 2 }
+    ]
+  }
+}
+
+// [요청] Server ➔ CMG : 완전 삭제 (DELETE)
+{
+  "cmd_id": "req-grp-del-001",
+  "cmd_type": "MANAGE_GROUP",
+  "target_id": "cmg_001122334401",
+  "action": "DELETE",
+  "group_id": "grp-local-light-01"
 }
 
 // [응답] CMG ➔ Server
 {
-  "cmd_id": "req-3003",
+  "cmd_id": "req-grp-add-001",
   "target_id": "cmg_001122334401",
   "status": "COMPLETED",
-  "message": "Schedules successfully saved"
+  "message": "Group successfully managed"
 }
 ```
 
-##### 5) GET_SCHEDULE (오프라인 스케줄 조회)
+##### 5) MANAGE_SCHEDULE (하이브리드 스케줄 증분 동기화)
 
-현재 CMG에 저장된 스케줄 리스트를 조회합니다.
+오프라인 스케줄 1건 단위의 생성/수정/삭제 작업을 수행합니다. `actions` 배열 내에서 사전 동기화된 그룹(`GROUP`)을 호출하거나 단일 기기(`DEVICE`)를 직접 타겟팅할 수 있습니다.
 
 ```json
-// [요청] Server ➔ CMG
+// [요청] Server ➔ CMG : 스케줄 생성 또는 수정 (UPSERT)
 {
-  "cmd_id": "req-3013",
-  "cmd_type": "GET_SCHEDULE",
-  "target_id": "cmg_001122334401"
+  "cmd_id": "req-sch-add-001",
+  "cmd_type": "MANAGE_SCHEDULE",
+  "target_id": "cmg_001122334401",
+  "action": "UPSERT",
+  "schedule_data": {
+    "schedule_id": "sch-001",
+    "updated_ts": 1773335500,
+    "hash": "b2c3d4e5f6g7...",
+    "time": "18:00",
+    "days": ["MON", "TUE", "WED", "THU", "FRI"],
+    "actions": [
+      // [유형 1] 그룹 제어
+      { "target_type": "GROUP", "target_id": "grp-local-light-01", "action": "OFF" },
+      // [유형 2] 단일 기기 직접 제어
+      { "target_type": "DEVICE", "lcu_id": "lcu_001122334405", "ch_no": 4, "action": "OFF" }
+    ]
+  }
+}
+
+// [요청] Server ➔ CMG : 스케줄 삭제 (DELETE)
+{
+  "cmd_id": "req-sch-del-001",
+  "cmd_type": "MANAGE_SCHEDULE",
+  "target_id": "cmg_001122334401",
+  "action": "DELETE",
+  "schedule_id": "sch-001"
 }
 
 // [응답] CMG ➔ Server
 {
-  "cmd_id": "req-3013",
+  "cmd_id": "req-sch-add-001",
   "target_id": "cmg_001122334401",
   "status": "COMPLETED",
-  "data": {
-    "schedules": [
-      {
-        "schedule_id": "sch-001",
-        "time": "18:00",
-        "days": ["MON", "TUE", "WED", "THU", "FRI"],
-        "actions": [
-          { "lcu_id": "lcu_001122334402", "ch_no": 1, "action": "OFF" }
-        ]
-      }
-    ]
-  },
-  "message": "Success"
+  "message": "Schedule successfully managed"
+}
+```
+
+##### 6) REQUEST_SYNC_DIGEST (상태 무결성 점검 요청)
+
+서버 대시보드나 주기적 스케줄러가 CMG의 데이터 무결성 상태를 점검하기 위해 해시 요약본(Digest) 전송을 요청합니다. CMG는 수신 즉시 `SYNC_DIGEST` 이벤트 메시지로 응답해야 합니다.
+
+```json
+// [요청] Server ➔ CMG
+{
+  "cmd_id": "req-check-001",
+  "cmd_type": "REQUEST_SYNC_DIGEST",
+  "target_id": "cmg_001122334401"
+}
+
+// [응답] CMG ➔ Server (Topic: .../cmd_ack)
+// * 주의: 실제 해시 데이터는 4.3항의 `SYNC_DIGEST` Event 토픽으로 발행되며, 이 응답은 명령 수신 성공 여부만 반환합니다.
+{
+  "cmd_id": "req-check-001",
+  "target_id": "cmg_001122334401",
+  "status": "COMPLETED",
+  "message": "Digest event will be published immediately"
 }
 ```
 
 ---
 
 #### 카테고리 4: RTU 전용 제어 (RTU Specific)
+
+기존의 개별 채널 매핑(`SET_RTU_GROUPS`) 명령어는 폐기되었으며, 모든 RTU 터치 액션은 카테고리 3의 `MANAGE_GROUP`으로 동기화된 통합 그룹(`group_id`)을 호출(Trigger)하는 방식으로 단순화되었습니다.
 
 ##### 1) SET_RTU_TARGET_LCU (하위 LCU 할당)
 
@@ -763,71 +820,9 @@ RTU 관할 하위 LCU MAC 리스트를 할당합니다.
 }
 ```
 
-##### 3) SET_RTU_GROUPS (채널 논리 그룹 매핑)
+##### 3) SET_RTU_MAP_LAYOUT (도면 및 터치 구역 트리거 설정)
 
-채널 단위 논리적 제어 그룹 생성 및 매핑을 설정합니다.
-
-```json
-// [요청] Server ➔ CMG
-{
-  "cmd_id": "req-4002",
-  "cmd_type": "SET_RTU_GROUPS",
-  "target_id": "rtu_001122334405",
-  "groups": [
-    {
-      "group_no": 1,
-      "group_name": "Zone A",
-      "targets": [
-        { "lcu_id": "lcu_001122334402", "ch_no": 1 }
-      ]
-    }
-  ]
-}
-
-// [응답] CMG ➔ Server
-{
-  "cmd_id": "req-4002",
-  "target_id": "rtu_001122334405",
-  "status": "COMPLETED",
-  "message": "Group settings applied"
-}
-```
-
-##### 4) GET_RTU_GROUPS (그룹 조회)
-
-현재 RTU에 설정된 그룹 번호별 타겟 리스트를 조회합니다.
-
-```json
-// [요청] Server ➔ CMG
-{
-  "cmd_id": "req-4012",
-  "cmd_type": "GET_RTU_GROUPS",
-  "target_id": "rtu_001122334405"
-}
-
-// [응답] CMG ➔ Server
-{
-  "cmd_id": "req-4012",
-  "target_id": "rtu_001122334405",
-  "status": "COMPLETED",
-  "data": {
-    "groups": [
-      {
-        "group_no": 1,
-        "group_name": "Zone A",
-        "targets": [
-          { "lcu_id": "lcu_001122334402", "ch_no": 1 }
-        ]
-      }
-    ]
-  },
-  "message": "Success"
-}
-```
-
-##### 5) SET_RTU_MAP_LAYOUT (도면 및 터치 구역 설정)
-
-RTU 배경 도면 이미지 URL 및 구역(터치 영역) 매핑을 설정합니다. (`touch_zones` 배열 최대 10개 허용)
+RTU 배경 도면 이미지 URL과 구역(터치 영역)별 대상 논리 그룹 트리거를 매핑합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -839,7 +834,7 @@ RTU 배경 도면 이미지 URL 및 구역(터치 영역) 매핑을 설정합니
   "touch_zones": [
     {
       "zone_id": "zone-01",
-      "group_no": 1,
+      "target_group_id": "grp-local-light-01", // CMG 내부에 저장된 로컬 통합 그룹 ID
       "rect": { "x": 100, "y": 250, "w": 300, "h": 200 }
     }
   ]
@@ -854,9 +849,9 @@ RTU 배경 도면 이미지 URL 및 구역(터치 영역) 매핑을 설정합니
 }
 ```
 
-##### 6) GET_RTU_MAP_LAYOUT (도면 설정 조회)
+##### 4) GET_RTU_MAP_LAYOUT (도면 설정 조회)
 
-RTU 현재 도면 화면 및 구역 설정 상태를 조회합니다.
+RTU 현재 도면 화면 및 구역 트리거 설정 상태를 조회합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -876,7 +871,7 @@ RTU 현재 도면 화면 및 구역 설정 상태를 조회합니다.
     "touch_zones": [
       {
         "zone_id": "zone-01",
-        "group_no": 1,
+        "target_group_id": "grp-local-light-01",
         "rect": { "x": 100, "y": 250, "w": 300, "h": 200 }
       }
     ]
@@ -974,40 +969,140 @@ RTU 현재 도면 화면 및 구역 설정 상태를 조회합니다.
 
 <br>
 
-### 4.3. 자발적 상태 변화 이벤트 보고 (Autonomous Event: CMG ➔ Server)
+#### 4.3. 자발적 상태 변화 및 실행 결과 보고 (Autonomous Event)
+
+기기 로컬의 물리적 조작이나 내장 스케줄에 의해 상태가 변했을 때, 혹은 현장 터치 패널(RTU)을 통해 설정 데이터가 변경되었을 때 즉시 서버로 전송하여 상위 시스템과의 동기화를 수행합니다. 트래픽 최적화를 위해 이벤트 성격에 따라 분리하여 보고합니다.
+
+---
+
+**[참고] trigger_type (발생 원인) ENUM 정의**
+이벤트 발생 시 제어의 주체와 범위를 명확히 하기 위해, 단일 기기 타겟과 다중 기기 타겟을 구분하여 다음 중 하나의 값을 사용합니다.
+
+**A. 단일 기기 제어 원인 (Single-Device Triggers)**
+주로 `STATE_CHANGE` 이벤트와 함께 사용됩니다.
+- `MANUAL`: LCU 본체 물리 스위치 수동 조작
+- `AUTO_CUTOFF`: 대기전력 차단 조건 충족으로 인한 자동 제어 (절감량 집계용)
+- `RTU_SINGLE_TOUCH`: 현장 RTU(터치 패널)를 통한 개별 기기 핀포인트 조작
+- `SERVER_RELAY_CMD`: 서버 원격 개별 명령(`RELAY_CONTROL` 등) 실행 결과
+- `SENSOR_SINGLE`: 외부 센서(재실, 조도 등) 연동에 의한 단일 기기 자동 제어
+
+**B. 다중 기기 일괄 제어 원인 (Multi-Device Triggers)**
+주로 `GROUP_EXECUTION_REPORT` 요약 이벤트와 함께 사용됩니다.
+- `RTU_GROUP_TOUCH`: 현장 RTU를 통한 구역(논리 그룹) 일괄 조작
+- `SCHEDULE`: CMG 내장 스케줄러(시간 도래)에 의한 일괄 자동 실행
+- `SERVER_GROUP_CMD`: 서버 원격 논리 그룹 일괄 명령(`GROUP_CONTROL`) 실행 결과
+
+---
+
+##### 1) STATE_CHANGE (단일 기기 상태 변화 보고)
+본체 물리 스위치 강제 조작, RTU 개별 기기 조작, 단일 대기전력 자동 차단 등 개별 LCU 단위에서 발생한 소규모 상태 변화를 즉시 보고합니다.
 
 - **Topic**: `exsaver/cmg/{cmg_id}/event/state_change`
-- **목적**: 기기 로컬의 자발적인 릴레이 상태 변경 발생 시, 주기적 보고(`data`)를 대기하지 않고 즉시 변경 상태를 전송하여 상위 시스템의 동기화를 수행합니다.
-- **발생 조건**:
-  1. RTU 로컬 조작을 통한 제어.
-  2. CMG 내장 스케줄(타이머)에 의한 자동 제어.
-  3. LCU 대기전력 차단 기능 작동.
-  4. 재부팅 등 기기 자체 초기화에 의한 릴레이 상태 변경.
-
-**[상태 변화 이벤트 페이로드 규격]**
 
 ```json
 {
   "event_type": "STATE_CHANGE",
-  "target_id": "lcu_001122334402",
-  "trigger_type": "REBOOT",
-  "trigger_id": "power_cycle",
+  "target_id": "cmg_001122334401",
+  "trigger_type": "RTU_SINGLE_TOUCH", // 단일 기기 제어 원인 명시
+  "trigger_id": "rtu_001122334405",   // 조작이 발생한 원천 RTU ID (MANUAL, AUTO_CUTOFF 등일 경우 생략 가능)
+  "lcu_id": "lcu_001122334402",
   "channels": [
     { "ch_no": 1, "action": "OFF" },
-    { "ch_no": 2, "action": "OFF" }
+    { "ch_no": 2, "action": "ON" }
   ],
   "ts": 1773331500
 }
 ```
 
-**[trigger_type (발생 원인) 정의]**
-| `trigger_type` | 설명 및 `trigger_id` 매칭 |
-| :--- | :--- |
-| `RTU` | 스위치 물리적 조작 (`trigger_id`에 RTU ID 기입) |
-| `SCHEDULE` | 스케줄 동작 (`trigger_id`에 스케줄 ID 기입) |
-| `STANDBY_CUTOFF` | 대기전력 차단 작동 (`trigger_id`에 "auto" 기입) |
-| `MANUAL` | 본체 물리 스위치 강제 조작 |
-| `REBOOT` | 재부팅 및 릴레이 초기화 (`trigger_id`에 "power_cycle" 등 기입) |
+##### 2) GROUP_EXECUTION_REPORT (다중 기기 일괄 제어 결과 요약 보고)
+RTU 터치 구역(Zone) 조작이나 내장 스케줄에 의해 논리 그룹 단위의 대규모 제어가 발생했을 때 발행합니다. 수백 개의 전체 기기 리스트를 생략하고, **성공/실패 요약(Summary)과 제어에 실패한 타겟 배열(Exception)만 전송**하여 네트워크 부하를 극소화합니다.
+
+- **Topic**: `exsaver/cmg/{cmg_id}/event/execution_report`
+
+```json
+{
+  "event_type": "GROUP_EXECUTION_REPORT",
+  "target_id": "cmg_001122334401",
+  "trigger_type": "SCHEDULE",      // 다중 기기 일괄 제어 원인 명시
+  "trigger_id": "sch-001",         // 원인이 된 스케줄 ID 또는 RTU Zone ID
+  "executed_group_id": "grp-local-light-01", 
+  "action": "OFF",
+  "ts": 1773332000,
+  "summary": {
+    "total_targets": 100,
+    "success_count": 98,
+    "fail_count": 2
+  },
+  // 💡 실패한 기기가 없다면 빈 배열 [] 전송. 서버는 빈 배열 수신 시 100% 성공으로 간주.
+  "failed_targets": [
+    { "lcu_id": "lcu_001122334455", "ch_no": 1, "reason": "OFFLINE" },
+    { "lcu_id": "lcu_001122334455", "ch_no": 2, "reason": "RELAY_FAULT" }
+  ]
+}
+```
+
+##### 3) REPORT_ENTITY_CHANGE (엔티티 데이터 변경 역동기화 보고)
+
+오프라인 상태이거나 RTU 로컬 UI를 통해 현장 관리자가 직접 '스케줄'이나 '그룹' 구성 데이터를 생성, 수정, 삭제했을 경우 발행합니다. 이 데이터를 통해 서버는 CMG의 로컬 변경 사항을 서버 메인 DB에 역으로 업데이트(Upload)하여 충돌을 해결합니다.
+
+- **Topic**: `exsaver/cmg/{cmg_id}/event/entity_change`
+
+```json
+{
+  "event_type": "REPORT_ENTITY_CHANGE",
+  "target_id": "cmg_001122334401",
+  "entity_type": "SCHEDULE", // 대상 타입: 'GROUP' 또는 'SCHEDULE'
+  "action": "UPSERT",        // 수행 작업: 'UPSERT'(생성/수정) 또는 'DELETE'(삭제)
+  "ts": 1773335000,
+  "data": {
+    // 💡 action이 'DELETE'일 경우 id 정보만 포함
+    // 💡 action이 'UPSERT'일 경우 변경된 전체 최신 객체와 해시/수정시간 포함
+    "schedule_id": "sch-001",
+    "updated_ts": 1773334900,
+    "hash": "a1b2c3d4e5f6...",
+    "time": "19:00",
+    "days": ["MON", "TUE", "WED", "THU", "FRI"],
+    "actions": [
+      {
+        "target_type": "GROUP",
+        "target_id": "grp-local-light-01",
+        "action": "OFF"
+      }
+    ]
+  }
+}
+```
+
+##### 4) SYNC_DIGEST (데이터 무결성 확인용 해시 요약 보고)
+
+CMG가 재부팅되어 서버와 재접속(Birth Message 발행 직후)하거나, 서버의 `REQUEST_SYNC_DIGEST` 명령을 수신했을 때 발행합니다. 그룹과 스케줄 데이터의 해시 요약본만 가볍게 서버로 전송하여 양측의 데이터 불일치를 감지하는 '방어적 동기화'의 핵심 이벤트입니다.
+
+- **Topic**: `exsaver/cmg/{cmg_id}/event/sync_digest`
+
+```json
+{
+  "event_type": "SYNC_DIGEST",
+  "target_id": "cmg_001122334401",
+  "ts": 1773316800,
+  "data": {
+    "groups": [
+      {
+        "id": "grp-local-light-01",
+        "hash": "a1b2c3d4e5f6...",
+        "updated_ts": 1773315000
+      },
+      {
+        "id": "grp-local-hvac-01",
+        "hash": "f8e7d6c5b4a3...",
+        "updated_ts": 1773315000
+      }
+    ],
+    "schedules": [
+      { "id": "sch-001", "hash": "9d8c7b6a5e4f...", "updated_ts": 1773316000 }
+    ]
+  }
+}
+```
 
 <br><br><br><br>
 
@@ -1041,7 +1136,7 @@ RTU 현재 도면 화면 및 구역 설정 상태를 조회합니다.
 
 ### 5.2. 바코드 누락/접근 불가 시 시운전
 
-**[현장 상황]**: 기기 바코드 정보 미등록 후 마감재로 은폐되어 물리적 확인이 불가한 경우, CMG는 해당 미할당 기기를 공용망(Public Network) 상태로 감지하여 데이터를 수신해야 합니다. 서버는 아래 방식으로 위치를 추적하여 등록합니다.
+**[현장 상황]**: 기기 바코드 정보 미등록 후 마감재로 은폐되어 물리적 확인이 불가한 경우, CMG는 해당 미할당 기기를 공용망(Public Network) 상태로 감지하여 데이터를 수신해야 합니다. 서버는 아래 방식으로 위치 추적을 수행합니다.
 
 **① 제어 응답 확인 방식**
 
@@ -1057,8 +1152,7 @@ RTU 현재 도면 화면 및 구역 설정 상태를 조회합니다.
 
 ### 5.3. 게이트웨이 기기 교체 (RESTORE_NETWORK)
 
-**[현장 상황]**: 메인 CMG 고장으로 기기를 교체한 상황. 하위 LCU는 이중바닥 아래 설치되어 물리적 접근이 제한됨.
-하위 기기의 재시운전 절차를 생략하기 위해, 서버에서 새 CMG에 기존 망 암호를 주입합니다.
+**[현장 상황]**: 메인 CMG 고장으로 기기를 교체한 상황. 하위 LCU는 이중바닥 아래 설치되어 물리적 접근이 제한됨. 하위 기기의 재시운전 절차를 생략하기 위해, 서버에서 새 CMG에 기존 망 암호를 주입합니다.
 
 1. **망 복구 명령 전송**: 서버가 새 CMG에 `RESTORE_NETWORK` 전송.
 
@@ -1182,13 +1276,6 @@ sequenceDiagram
 
 #### 시나리오 4. 상위 통신 장애 (CMG ↔ Server 간 인터넷 두절)
 
-> ~~**[기존 정책: CMG 로컬 버퍼링]**~~
-> ~~- **상황**: CMG에서 서버 브로커망으로 향하는 외부 네트워크 단절 발생. (하위 통신 정상)~~
-> ~~- **처리 방식 (CMG 로컬 버퍼링)**:~~
-> ~~1. CMG는 단절을 감지하고 수신된 하위 기기 페이로드를 내부 스토리지에 순차적으로 버퍼링(Buffering)하여 저장합니다.~~
-> ~~2. 네트워크 복구 후, 저장된 과거 데이터를 배열 포맷(`bulk` 토픽)으로 일괄 전송합니다.~~
-> ~~- **결과**: 서버는 `bulk` 데이터의 생성 시점(`ts`)을 기준으로 데이터베이스에 적재하여 누락된 구간의 데이터를 복원할 수 있습니다.~~
-
 **[변경된 정책: 최신값 복구 로직 - Zero-Bulk]**
 
 - **상황**: CMG에서 서버 브로커망으로 향하는 외부 네트워크 단절 발생. (하위 통신 정상)
@@ -1241,14 +1328,6 @@ sequenceDiagram
 - **현상**: LCU 통신/제어 보드(MCU)가 파손되고 릴레이 접점이 유지된 상태로 고장 발생.
 - **취약점**: 장비의 물리적 교체 시점까지 통신 두절(Offline) 상태가 장기간 지속됩니다. 이 기간 동안의 사용 전력은 보정이나 복구가 불가하여 유실됩니다.
 - **권장 사항**: 오프라인 상태가 장기화된 기기의 대시보드 표출 시, 과거 평균 사용량 등 추정치(Interpolated Data)를 활용하는 보완 로직을 적용할 수 있습니다.
-
-<br>
-
-> ~~### 7.3. 로컬 스토리지 한계에 따른 과거 데이터 소실 (FIFO 한계)~~ _(Zero-Bulk 정책으로 폐기됨)_
->
-> ~~- **현상**: CMG 상위 네트워크의 단절이 물리적 스토리지 한계를 초과하여 지속되는 경우.~~
-> ~~- **취약점**: 단절 구간 동안 버퍼링되는 데이터가 스토리지 한계에 도달하면 가장 오래된 데이터부터 순차적으로 삭제(FIFO 방식)하며 덮어쓰기를 수행합니다.~~
-> ~~- **한계**: 복구 시점에 잔여 데이터는 전송되나, 용량 초과로 덮어쓰여진 최초 단절 시점의 데이터는 영구 소실됩니다.~~
 
 <br>
 
