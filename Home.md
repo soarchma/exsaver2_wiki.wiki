@@ -1,7 +1,7 @@
 # EXSAVER 2.0 Edge Gateway (CMG) 연동 규격서
 
-**문서 버전**: v1.0.0-draft.7<br>
-**작성일**: 2026-03-20<br>
+**문서 버전**: v1.0.0-draft.8<br>
+**작성일**: 2026-03-24<br>
 **대상**: EXSAVER 2.0 플랫폼 서버 ↔ CMG(현장 엣지 게이트웨이) 연동 개발자<br>
 
 ## 문서 변경 이력 (Revision History)
@@ -15,6 +15,7 @@
 | v1.0.0-draft.5 | 2026-03-17 | - [규격 보완] 비동기 환경의 `cmd_id` 목적(트랜잭션 식별) 및 중복 수신(Idempotency) 방어 규칙 명시<br>- [규격 보완] `RELAY_CONTROL` 제어 성공 응답(ACK)에 실제 변경된 릴레이 상태값 포함 규칙 신설                                                                                                                                                                                                                                | -      |
 | v1.0.0-draft.6 | 2026-03-17 | - **[구조 개편]** 4.1~4.3항 제목 계층(Hierarchy) 통일<br>- **[기능 추가]** `POLL_ALL_DATA` (전체 즉시 데이터 수집) 명령어 추가<br>- **[규격 최적화] 펌웨어 개발 환경(C/C++) 최적화를 위한 5대 체크포인트 반영**                                                                                                                                                                                                                  | -      |
 | v1.0.0-draft.7 | 2026-03-20 | - **[아키텍처 전면 개편] 계층형 통합 그룹(Universal Group) 및 하이브리드 스케줄링 도입**<br>- **[트래픽 최적화]** 전체 덮어쓰기 로직 폐기 및 증분 동기화(CRUD) 명령어(`MANAGE_GROUP`, `MANAGE_SCHEDULE`) 도입<br>- **[무결성 강화]** 해시(Hash) 및 타임스탬프 기반 멀티 마스터 상태 동기화 기법 추가<br>- **[보고 체계 최적화]** 다중 제어 시 예외(실패) 기반 요약 보고(`GROUP_EXECUTION_REPORT`)로 변경 및 엔티티 역동기화 지원 | -      |
+| v1.0.0-draft.8 | 2026-03-24 | - **[기능 확장]** 제어 `action` 파라미터 3원화 (`ON`, `OFF`, `STANDBY` - 주/야간 모니터링 전환 모드 지원)<br>- **[명령어 개편]** 기존 `SET_STANDBY_CFG` 폐기 및 `SET_CHANNEL_CFG` 마스터 설정 신설<br>- **[안전장치 도입]** 채널별 하드웨어 잠금 기능(`NORMAL`, `FORCE_ON`, `FORCE_OFF` 모드) 펌웨어 적용 규칙 추가<br>- **[트리거 세분화]** 4.3항 이벤트 보고의 `trigger_type`을 단일/다중 기기 타겟팅 기준으로 세분화 명시     | -      |
 
 <br>
 
@@ -300,8 +301,8 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 |                               | `GET_NETWORK_INFO`    | CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트 조회      | CMG      |
 |                               | `SCAN_UNPROVISIONED`  | 현재 공용망(Public Network)에 대기 중인 미등록 기기 목록 스캔 | CMG      |
 | **3. 환경 설정 및 정책**      | `SYNC_TIME`           | 장비 내장 RTC 시간 동기화 (오프라인 스케줄 작동용)            | ALL      |
-|                               | `SET_STANDBY_CFG`     | 대기전력 차단 설정 (기준 전력 W, 대기 시간 지정)              | LCU      |
-|                               | `GET_STANDBY_CFG`     | 현재 기기에 적용된 대기전력 설정값 조회                       | LCU      |
+|                               | `SET_CHANNEL_CFG`     | 대기전력 차단 설정 (기준 전력 W, 대기 시간 지정)              | LCU      |
+|                               | `GET_CHANNEL_CFG`     | 현재 기기에 적용된 대기전력 설정값 조회                       | LCU      |
 |                               | `MANAGE_GROUP`        | 논리 그룹(Local Group) 1개 단위 생성/수정/삭제 (증분 동기화)  | CMG      |
 |                               | `MANAGE_SCHEDULE`     | 하이브리드 스케줄 1건 단위 생성/수정/삭제 (증분 동기화)       | CMG      |
 |                               | `REQUEST_SYNC_DIGEST` | 서버 주도 CMG 그룹/스케줄 해시(Hash) 무결성 상태 점검 요청    | CMG      |
@@ -343,11 +344,22 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 
 #### 카테고리 1: 제어 및 모니터링 (Control & Monitor)
 
-##### 1) RELAY_CONTROL (단일 기기 릴레이 제어)
+---
 
-특정 LCU의 단일/복수 릴레이 채널 전원을 제어합니다. (채널 배열 최대 6개)
+**[참고] 제어 action (상태 제어 명령) 3원화 규격**
+`RELAY_CONTROL`, `GROUP_CONTROL`, `MANAGE_SCHEDULE` 등 릴레이를 제어하는 모든 명령어의 `action` 필드는 다음 3가지 중 하나를 가집니다.
 
-- **부분 성공(Partial Success) 규칙**: 4개 채널 제어 중 일부만 성공하더라도 `status`는 `COMPLETED`로 응답하되, 실제 하드웨어에 반영 확정된 물리적 릴레이 상태만을 `data` 객체 배열에 정확히 담아 반환해야 합니다.
+- `ON`: 릴레이 즉시 켬 + 대기전력 차단 모니터링 영구 비활성화 (출근/근무 모드)
+- `OFF`: 릴레이 즉시 끔 + 대기전력 차단 모니터링 비활성화 (퇴근 완전 소등)
+- `STANDBY`: 릴레이 현재 켜진 상태 유지 + **대기전력 차단 모니터링 활성화** (퇴근 감시 모드. 설정된 전력/시간 조건 도달 시 자동 OFF 수행)
+
+---
+
+##### 1) RELAY_CONTROL (단일 기기 릴레이 핀포인트 제어)
+
+특정 LCU의 단일/복수 릴레이 채널 전원 및 모니터링 상태를 제어합니다. (채널 배열 최대 6개)
+
+- **부분 성공 및 안전장치 규칙**: 채널의 모드가 `FORCE_ON` 또는 `FORCE_OFF`로 잠겨 있어 제어를 거부한 경우, 해당 채널의 `status`는 실제 유지된 물리 상태(ON/OFF)를 반환하고 제어 실패 사유(`reason`)를 명시하여 부분 성공(`COMPLETED`)으로 응답합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -357,7 +369,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
   "target_id": "lcu_001122334402",
   "channels": [
     { "ch_no": 1, "action": "OFF" },
-    { "ch_no": 2, "action": "OFF" }
+    { "ch_no": 2, "action": "STANDBY" } // 💡 모니터링 활성화 명령
   ]
 }
 
@@ -368,8 +380,9 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
   "status": "COMPLETED",
   "data": {
     "channels": [
-      { "ch_no": 1, "status": "OFF" },
-      { "ch_no": 2, "status": "ON" } // 예: 2번 채널 융착 결함으로 OFF 제어 실패 (부분 성공)
+      // 1번 채널이 FORCE_ON 모드여서 OFF 명령을 펌웨어가 거부(Bypass)한 예시
+      { "ch_no": 1, "status": "ON", "reason": "LOCKED_FORCE_ON" },
+      { "ch_no": 2, "status": "ON" }
     ]
   },
   "message": "Success"
@@ -378,7 +391,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
 
 ##### 2) GROUP_CONTROL (논리 그룹 일괄 제어)
 
-대시보드에서 다중 제어 실행 시, 수백 개의 기기 배열을 보내는 대신 사전에 동기화된 `group_id` 하나만 전송하여 네트워크 대역폭을 절약합니다.
+사전에 동기화된 `group_id`를 전송하여 다중 기기를 즉시 제어합니다.
 
 ```json
 // [요청] Server ➔ CMG
@@ -387,7 +400,7 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
   "cmd_type": "GROUP_CONTROL",
   "target_id": "cmg_001122334401",
   "group_id": "grp-local-light-01",
-  "action": "OFF"
+  "action": "STANDBY" // 💡 해당 그룹 기기 전체 대기전력 모니터링 가동
 }
 
 // [응답] CMG ➔ Server (Topic: .../cmd_ack)
@@ -398,10 +411,9 @@ _(주의: 물리적 채널 수에 맞추어 `ch` 배열 내에 모든 채널의 
   "message": "Group control executed",
   "data": {
     "group_id": "grp-local-light-01",
-    // 실제 상태가 변경 확정된 LCU 상태만 취합하여 보고 (부분 성공 대비)
     "results": [
-      { "lcu_id": "lcu_001122334402", "ch_no": 1, "status": "OFF" },
-      { "lcu_id": "lcu_001122334402", "ch_no": 2, "status": "ON" } // 제어 실패 타겟 표기
+      { "lcu_id": "lcu_001122334402", "ch_no": 1, "status": "ON" },
+      { "lcu_id": "lcu_001122334402", "ch_no": 2, "status": "OFF", "reason": "LOCKED_FORCE_OFF" }
     ]
   }
 }
@@ -604,19 +616,34 @@ CMG 산하 사설망(NMK)에 정상 연결된 하위 기기 리스트를 조회�
 }
 ```
 
-##### 2) SET_STANDBY_CFG (대기전력 설정)
+##### 2) SET_CHANNEL_CFG (채널별 동작 모드 및 대기전력 설정)
 
-LCU의 대기전력 차단 기준값을 설정합니다.
+기존 `SET_STANDBY_CFG`를 대체하는 마스터 설정 명령입니다. LCU 각 채널의 하드웨어 안전장치(동작 모드)와 대기전력 차단 기준값을 동시에 설정합니다.
+
+- **동작 모드(`mode`) 정의**:
+  - `NORMAL`: 일반 모드. 모든 원격 제어 및 STANDBY 감시 수행 정상 동작.
+  - `FORCE_ON`: 안전 모드(비상등, 서버 등). 모든 `OFF` / `STANDBY` 명령 무시 및 항시 통전.
+  - `FORCE_OFF`: 차단 모드(미결선, 수리중). 모든 `ON` / `STANDBY` 명령 무시 및 항시 단전.
 
 ```json
 // [요청] Server ➔ CMG
 {
   "cmd_id": "req-3001",
-  "cmd_type": "SET_STANDBY_CFG",
+  "cmd_type": "SET_CHANNEL_CFG",
   "target_id": "lcu_001122334402",
   "channels": [
-    { "ch_no": 1, "is_enabled": true, "threshold_w": 5.0, "delay_sec": 300 },
-    { "ch_no": 2, "is_enabled": true, "threshold_w": 3.5, "delay_sec": 600 }
+    {
+      "ch_no": 1,
+      "mode": "FORCE_ON",   // 💡 절대 꺼지지 않음
+      "threshold_w": 0.0,
+      "delay_sec": 0
+    },
+    {
+      "ch_no": 2,
+      "mode": "NORMAL",     // 💡 일반 PC 자리 (대기전력 5W 5분 지속 시 차단)
+      "threshold_w": 5.0,
+      "delay_sec": 300
+    }
   ]
 }
 
@@ -625,19 +652,19 @@ LCU의 대기전력 차단 기준값을 설정합니다.
   "cmd_id": "req-3001",
   "target_id": "lcu_001122334402",
   "status": "COMPLETED",
-  "message": "Standby configuration applied"
+  "message": "Channel configuration applied"
 }
 ```
 
-##### 3) GET_STANDBY_CFG (대기전력 설정 조회)
+##### 3) GET_CHANNEL_CFG (채널별 설정 조회)
 
-현재 기기에 적용된 대기전력 설정값을 조회합니다.
+현재 기기에 적용된 채널별 동작 모드 및 대기전력 설정값을 조회합니다.
 
 ```json
 // [요청] Server ➔ CMG
 {
   "cmd_id": "req-3011",
-  "cmd_type": "GET_STANDBY_CFG",
+  "cmd_type": "GET_CHANNEL_CFG",
   "target_id": "lcu_001122334402"
 }
 
@@ -648,8 +675,8 @@ LCU의 대기전력 차단 기준값을 설정합니다.
   "status": "COMPLETED",
   "data": {
     "channels": [
-      { "ch_no": 1, "is_enabled": true, "threshold_w": 5.0, "delay_sec": 300 },
-      { "ch_no": 2, "is_enabled": true, "threshold_w": 3.5, "delay_sec": 600 }
+      { "ch_no": 1, "mode": "FORCE_ON", "threshold_w": 0.0, "delay_sec": 0 },
+      { "ch_no": 2, "mode": "NORMAL", "threshold_w": 5.0, "delay_sec": 300 }
     ]
   },
   "message": "Success"
@@ -698,7 +725,7 @@ LCU의 대기전력 차단 기준값을 설정합니다.
 
 ##### 5) MANAGE_SCHEDULE (하이브리드 스케줄 증분 동기화)
 
-오프라인 스케줄 1건 단위의 생성/수정/삭제 작업을 수행합니다. `actions` 배열 내에서 사전 동기화된 그룹(`GROUP`)을 호출하거나 단일 기기(`DEVICE`)를 직접 타겟팅할 수 있습니다.
+오프라인 스케줄 1건 단위의 생성/수정/삭제 작업을 수행합니다. `actions` 배열 내에서 사전 동기화된 그룹(`GROUP`)을 호출하거나 단일 기기(`DEVICE`)를 직접 타겟팅할 수 있으며, `action` 값에 `STANDBY`를 적용하여 주/야간 모니터링 자동화가 가능합니다.
 
 ```json
 // [요청] Server ➔ CMG : 스케줄 생성 또는 수정 (UPSERT)
@@ -714,9 +741,9 @@ LCU의 대기전력 차단 기준값을 설정합니다.
     "time": "18:00",
     "days": ["MON", "TUE", "WED", "THU", "FRI"],
     "actions": [
-      // [유형 1] 그룹 제어
-      { "target_type": "GROUP", "target_id": "grp-local-light-01", "action": "OFF" },
-      // [유형 2] 단일 기기 직접 제어
+      // [유형 1] 그룹 제어: 18시 정각에 릴레이를 끄는 게 아니라, 대기전력 감시(STANDBY) 모드로 전환
+      { "target_type": "GROUP", "target_id": "grp-local-light-01", "action": "STANDBY" },
+      // [유형 2] 단일 기기 직접 제어: 특정 기기는 예외적으로 즉시 완전 소등(OFF)
       { "target_type": "DEVICE", "lcu_id": "lcu_001122334405", "ch_no": 4, "action": "OFF" }
     ]
   }
@@ -728,7 +755,7 @@ LCU의 대기전력 차단 기준값을 설정합니다.
   "cmd_type": "MANAGE_SCHEDULE",
   "target_id": "cmg_001122334401",
   "action": "DELETE",
-  "schedule_id": "sch-001"
+  "schedule_id": "sch-001" // 삭제 시에는 actions 배열 등 기타 정보 불필요
 }
 
 // [응답] CMG ➔ Server
