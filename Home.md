@@ -8,7 +8,7 @@
 
 ---
 
-### 🚀 👉 [새로운 EXSAVER 2.0 통합 기술 문서 홈으로 이동하기](https://github.com/soarchma/새로_만든_레포지토리_이름) 👈
+### 🚀 👉 [새로운 EXSAVER 2.0 통합 기술 문서 홈으로 이동하기](https://github.com/soarchma/ecsaver2_wiki) 👈
 
 <br>
 
