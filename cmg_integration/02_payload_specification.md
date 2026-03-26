@@ -1,6 +1,6 @@
 # EXSAVER 2.0 Edge Gateway (CMG) 연동 규격서 - [Part 2] 페이로드 명세서
 
-**문서 버전**: v1.0.0-draft.10
+**문서 버전**: v1.0.0-draft.11
 
 [⬅️ 통합 안내서 및 변경 이력으로 돌아가기](index.md)
 
